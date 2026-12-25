@@ -1,10 +1,9 @@
-/* Layout and shared behaviour. Each file in styles/ sets the page, the board, the
-   player colours, and how a tile arrives (--in) and is taken away (--out). */
+/* Layout and behaviour. The look is in tiles.css: the page, the board, the player
+   colours, and how a tile arrives (--in) and is taken away (--out). */
 * { box-sizing: border-box; min-width: 0; }
 /* The body, not the page, cuts off flying confetti, so it can't add scrollbars. */
 html { overflow: hidden auto; }
 body {
-  --page-ink: var(--ink); /* the style buttons each carry their own --ink */
   display: grid; min-height: 100dvh; overflow: clip; margin: 0; color: var(--ink); background: var(--scene) fixed, var(--page); background-color: var(--page);
   font: 16px/1.45 "Atkinson Hyperlegible", system-ui, sans-serif;
 }
@@ -24,11 +23,11 @@ button:hover { background: color-mix(in srgb, var(--card), var(--ink) 14%); }
 button:disabled { opacity: .45; cursor: default; }
 #again, #start { background: var(--ink); color: var(--page); }
 #again:hover, #start:hover { background: color-mix(in srgb, var(--ink), var(--page) 18%); }
-:focus-visible { outline: 3px solid var(--page-ink); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 main {
   display: grid; gap: 14px; width: 100%; max-width: 620px; margin: auto; padding: 14px 16px 24px;
-  grid-template: "head" "scores" "news" "table" "styles" / minmax(0, 1fr);
+  grid-template: "head" "scores" "news" "table" / minmax(0, 1fr);
 }
 header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .tools { display: flex; gap: 8px; }
@@ -42,7 +41,7 @@ header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; j
 }
 .score svg { grid-area: art; width: 52px; height: 52px; border-radius: 14%; }
 .score h2 { grid-area: name; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
-.score h2.long { font-size: 14px; }
+.score h2.long { font: 700 14px/1.2 "Atkinson Hyperlegible", system-ui, sans-serif; }
 .score output { grid-area: count; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
 .score p {
   position: absolute; right: 8px; top: -13px; padding: 1px 9px; border-radius: 99px;
@@ -65,7 +64,7 @@ header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; j
 .board-wrap {
   position: relative; padding: var(--pad);
   /* As big as fits under the scores, but never with squares too small to tap. */
-  width: min(100%, max(calc(var(--cols) * 25px + 2 * var(--pad)), calc((100dvh - 290px) * var(--cols) / var(--rows)))); border-radius: calc(var(--card-round) * .8); background: var(--weave, none), var(--frame);
+  width: min(100%, max(calc(var(--cols) * 25px + 2 * var(--pad)), calc((100dvh - 290px) * var(--cols) / var(--rows)))); border-radius: calc(var(--card-round) * .8); background: var(--frame);
   outline: 5px solid var(--turn, #0000); box-shadow: 0 12px 0 -2px #0003; transition: outline-color .3s;
 }
 #board { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
@@ -95,7 +94,6 @@ header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; j
 .arrive { animation: var(--in) var(--time) var(--delay, 0s) var(--ease) both; }
 .leave { animation: var(--out) calc(var(--time) * .5) var(--delay, 0s) ease-in both; }
 .leave + .arrive { animation-delay: calc(var(--delay, 0s) + var(--time) * .5); }
-@keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 
 .cheer svg { animation: cheer .7s calc(var(--wave) * 60ms) ease-in-out 2 both; }
@@ -108,14 +106,6 @@ header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; j
 .ring { border: 5px solid #fff; box-shadow: 0 0 0 3px #000, inset 0 0 0 3px #000; border-radius: calc(var(--card-round) * .6); }
 .bit { width: 12px; height: 12px; margin: -6px; box-shadow: 0 0 0 1.5px #fff; }
 .gain { padding: 0 10px; border-radius: 99px; background: #000; color: #fff; font: 700 24px/1.4 var(--display), sans-serif; white-space: nowrap; }
-
-.styles { grid-area: styles; display: grid; gap: 8px; }
-.styles h2 { font-size: 17px; }
-#styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-#styles button { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; font: 700 14px/1.2 "Atkinson Hyperlegible", sans-serif; border-color: #0000; }
-#styles button[aria-pressed=true] { border-color: var(--ink); }
-#styles span { display: flex; gap: 3px; }
-#styles svg { width: 32px; height: 32px; border-radius: 12%; }
 
 dialog { width: min(460px, calc(100vw - 32px)); padding: 22px; color: var(--ink); background: var(--page); border: 3px solid var(--ink); border-radius: var(--card-round); }
 #setup-form .actions { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 10px 22px 22px; background: var(--page); }
@@ -144,7 +134,7 @@ label { display: grid; gap: 4px; font-size: 15px; }
 @media (min-width: 860px), (min-width: 640px) and (max-height: 500px) {
   main {
     max-width: 1240px; column-gap: clamp(28px, 4vw, 64px); align-content: center; padding: 20px 28px;
-    grid-template: "head table" auto "scores table" auto "news table" auto "styles table" auto / minmax(280px, 400px) minmax(0, 1fr);
+    grid-template: ". table" 1fr "head table" auto "scores table" auto "news table" auto ". table" 1fr / minmax(280px, 400px) minmax(0, 1fr);
   }
   main { row-gap: 20px; }
   .news { height: 72px; }

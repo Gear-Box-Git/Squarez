@@ -1,14 +1,11 @@
 {
   const G = globalThis.Squarez;
-  const STYLES = globalThis.SquarezStyles;
   const $ = id => document.getElementById(id);
   const root = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const COLOURS = { 1: 'Blue', 2: 'Orange' };
   const KEY = 'squarez';
 
-  let style = 'tiles';
-  let pickedStyle; // only set once someone chooses, so the default can change
   let names = { 1: '', 2: '' };
   let game = G.newGame();
   let cells = [];
@@ -20,14 +17,13 @@
   // ---- Saving, so a refresh doesn't lose the game ----
   function save() {
     const { cols, rows, first, moves } = game;
-    try { localStorage.setItem(KEY, JSON.stringify({ pickedStyle, names, cols, rows, first, moves })); } catch {}
+    try { localStorage.setItem(KEY, JSON.stringify({ names, cols, rows, first, moves })); } catch {}
   }
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (!s) return;
       game = G.replay(s);
-      if (Object.hasOwn(STYLES, s.pickedStyle)) style = pickedStyle = s.pickedStyle;
       for (const p of [1, 2]) names[p] = String(s.names?.[p] ?? '').slice(0, 14);
     } catch {}
   }
@@ -36,7 +32,7 @@
   function tile(player, className = '') {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', `#${style}-${player}`);
+    use.setAttribute('href', `#tile-${player}`);
     svg.append(use);
     svg.setAttribute('class', className);
     svg.setAttribute('aria-hidden', 'true');
@@ -72,14 +68,13 @@
       const owner = game.cells[i];
       const was = before ? before.cells[i] : owner;
       const changed = owner && owner !== was;
-      const art = `${style} ${owner}`;
-      if (cell.dataset.art !== art) {
-        cell.dataset.art = art;
+      if (cell.dataset.owner !== String(owner)) {
+        cell.dataset.owner = owner;
         const face = tile(owner || game.turn, owner ? (changed ? 'arrive' : '') : 'ghost');
         cell.replaceChildren(...(changed && was && !calm.matches ? [tile(was, 'leave')] : []), face);
         cell.style.setProperty('--delay', `${Math.max(0, sweep.indexOf(i)) * 0.09}s`);
       } else if (!owner) {
-        cell.querySelector('use').setAttribute('href', `#${style}-${game.turn}`);
+        cell.querySelector('use').setAttribute('href', `#tile-${game.turn}`);
       }
       cell.classList.toggle('taken', !!owner);
       cell.classList.toggle('last', last?.index === i);
@@ -94,7 +89,6 @@
     for (const p of [1, 2]) {
       const box = $(`score-${p}`);
       box.classList.toggle('on', result === null ? game.turn === p : result === p);
-      box.querySelector('use').setAttribute('href', `#${style}-${p}`);
       box.querySelector('h2').textContent = nameOf(p);
       box.querySelector('h2').classList.toggle('long', nameOf(p).length > 8);
       box.querySelector('p').textContent = result === null ? 'Your turn' : 'Winner';
@@ -308,29 +302,7 @@
     start({ cols: Number($('cols').value), rows: Number($('rows').value), first: Number($('first').value) });
   }
 
-  // ---- Styles ----
-  function setStyle(id) {
-    style = id;
-    root.dataset.style = id;
-    for (const b of $('styles').children) b.setAttribute('aria-pressed', String(b.dataset.style === id));
-  }
-  for (const [id, { name }] of Object.entries(STYLES)) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    const pair = document.createElement('span');
-    for (const p of [1, 2]) {
-      const t = tile(p);
-      t.firstChild.setAttribute('href', `#${id}-${p}`);
-      pair.append(t);
-    }
-    b.append(pair, name);
-    b.dataset.style = id;
-    b.addEventListener('click', () => { pickedStyle = id; setStyle(id); $('fx').replaceChildren(); render(); save(); });
-    $('styles').append(b);
-  }
-
   load();
-  setStyle(style);
   buildBoard();
   render();
 }

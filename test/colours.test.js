@@ -1,13 +1,12 @@
-// Every style's two player colours must stay far apart for the three kinds of
+// The two player colours must stay far apart for the three kinds of
 // dichromatic colour blindness, and differ in lightness for greyscale vision.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const dir = path.join(__dirname, '../styles');
-const css = fs.readdirSync(dir).filter(f => f.endsWith('.css')).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-const styles = [...css.matchAll(/\[data-style=(\w+)\]\s*\{[^}]*?--p1:\s*(#\w{6});\s*--p2:\s*(#\w{6})/g)];
+const css = fs.readFileSync(path.join(__dirname, '../tiles.css'), 'utf8');
+const [p1, p2] = ['p1', 'p2'].map(p => css.match(new RegExp(`--${p}:\\s*(#\\w{6})`))[1]);
 
 // Machado, Oliveira and Fernandes (2009), severity 1.0, applied to linear RGB.
 const SIM = {
@@ -29,17 +28,13 @@ function lab(rgb, m) {
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }
 
-test('all six styles are checked', () => assert.equal(styles.length, 6));
-
-for (const [, name, p1, p2] of styles) {
-  test(`${name}: ${p1} and ${p2} are easy to tell apart`, () => {
-    for (const [kind, m] of Object.entries(SIM)) {
-      const a = lab(linear(p1), m);
-      const b = lab(linear(p2), m);
-      const distance = Math.hypot(...a.map((v, i) => v - b[i]));
-      assert.ok(distance >= 45, `${kind}: distance ${distance.toFixed(1)}`);
-    }
-    const [l1, l2] = [p1, p2].map(c => lab(linear(c), SIM.normal)[0]);
-    assert.ok(Math.abs(l1 - l2) >= 20, `lightness ${l1.toFixed(1)} and ${l2.toFixed(1)}`);
-  });
-}
+test(`${p1} and ${p2} are easy to tell apart`, () => {
+  for (const [kind, m] of Object.entries(SIM)) {
+    const a = lab(linear(p1), m);
+    const b = lab(linear(p2), m);
+    const distance = Math.hypot(...a.map((v, i) => v - b[i]));
+    assert.ok(distance >= 45, `${kind}: distance ${distance.toFixed(1)}`);
+  }
+  const [l1, l2] = [p1, p2].map(c => lab(linear(c), SIM.normal)[0]);
+  assert.ok(Math.abs(l1 - l2) >= 20, `lightness ${l1.toFixed(1)} and ${l2.toFixed(1)}`);
+});

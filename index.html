@@ -1,20 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-style="tiles">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Squarez board game</title>
-<meta name="claude:search" content="Squarez is a two-player hotseat board game played on one screen. Players take turns to colour a square, and filling the last gap in a 2x2 block takes all four squares. It has blue and orange tiles that are safe for colour-blind players, six graphic styles, animations, live totals and grids from 3x3 to 12x12. Similar to dots and boxes or a territory game.">
+<meta name="claude:search" content="Squarez is a two-player hotseat board game played on one screen. Players take turns to colour a square, and filling the last gap in a 2x2 block takes all four squares. It looks like a panel of painted ceramic tiles, blue against orange and safe for colour-blind players, with animations, live totals and grids from 3x3 to 12x12. Similar to dots and boxes or a territory game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Loaded without blocking, so a slow font server can't hold up the game. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@800&family=Dela+Gothic+One&family=Grenze+Gotisch:wght@700&family=Limelight&family=Mali:wght@700&family=Pixelify+Sans:wght@700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Limelight&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="styles/critters.css">
-<link rel="stylesheet" href="styles/tiles.css">
-<link rel="stylesheet" href="styles/print.css">
-<link rel="stylesheet" href="styles/stitch.css">
-<link rel="stylesheet" href="styles/glass.css">
-<link rel="stylesheet" href="styles/arcade.css">
+<link rel="stylesheet" href="tiles.css">
 </head>
 <body>
 <main>
@@ -27,8 +22,8 @@
   </header>
 
   <section class="scores" aria-label="Squares coloured">
-    <div class="score" id="score-1"><svg aria-hidden="true"><use/></svg><h2></h2><output aria-live="off">0</output><p>Your turn</p></div>
-    <div class="score" id="score-2"><svg aria-hidden="true"><use/></svg><h2></h2><output aria-live="off">0</output><p>Your turn</p></div>
+    <div class="score" id="score-1"><svg aria-hidden="true"><use href="#tile-1"/></svg><h2></h2><output aria-live="off">0</output><p>Your turn</p></div>
+    <div class="score" id="score-2"><svg aria-hidden="true"><use href="#tile-2"/></svg><h2></h2><output aria-live="off">0</output><p>Your turn</p></div>
     <div class="tug" aria-hidden="true"><i></i><b></b><i></i></div>
   </section>
 
@@ -44,10 +39,6 @@
     </div>
   </div>
 
-  <section class="styles">
-    <h2 id="styles-label">Style</h2>
-    <div id="styles" role="group" aria-labelledby="styles-label"></div>
-  </section>
 </main>
 
 <dialog id="setup" aria-labelledby="setup-title">
@@ -78,14 +69,7 @@
 </dialog>
 
 <script src="game.js"></script>
-<script>globalThis.SquarezStyles = {};</script>
-<script src="styles/tiles.js"></script>
-<script src="styles/critters.js"></script>
-<script src="styles/print.js"></script>
-<script src="styles/stitch.js"></script>
-<script src="styles/glass.js"></script>
-<script src="styles/arcade.js"></script>
-<script src="art.js"></script>
+<script src="tiles.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

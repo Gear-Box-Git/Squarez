@@ -1,6 +1,8 @@
 // Azulejos: hand-painted glazed tiles. Every motif at a corner or an edge is a
 // fraction of a whole, so neighbours of the same colour complete it: blue tiles
-// make round rosettes, amber tiles make a diamond lattice.
+// make round rosettes, amber tiles make a diamond lattice. The two differ in drawing
+// as well as colour, and take their colours from --p1 and --p2 in tiles.css. They
+// become SVG symbols, #tile-1 and #tile-2, that the board and the scores share.
 {
   // Repeats a drawing around the centre of the tile, once per corner or edge.
   const quarters = art => [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 50 50)">${art}</g>`).join('');
@@ -20,8 +22,7 @@
   // and completed by the next tile.
   const petal = angle => `<path d="M8 0q12-13 23 0-11 13-23 0z" transform="rotate(${angle})"/>`;
 
-  SquarezStyles.tiles = {
-    name: 'Tiles',
+  const tiles = {
     1: `<defs>${glaze}</defs>
       <rect width="100" height="100" fill="var(--p1)"/>
       ${quarters(`
@@ -42,4 +43,8 @@
       <path d="M50 37l13 13-13 13-13-13z" fill="#fff3d0"/>
       ${shine}`,
   };
+
+  const symbols = [1, 2].map(p => `<symbol id="tile-${p}" viewBox="0 0 100 100">${tiles[p]}</symbol>`).join('');
+  document.body.insertAdjacentHTML('afterbegin',
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${symbols}</svg>`);
 }
