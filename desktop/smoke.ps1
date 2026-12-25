@@ -25,7 +25,11 @@ Invoke-RestMethod "$base/api/stop" -Method Post -ContentType 'application/json' 
 $second = Start-Process dist/Squarez.exe -PassThru
 Check 'a second copy hands over to the first' ($second.WaitForExit(8000) -and -not $app.HasExited)
 
-Windows | ForEach-Object { (Get-Process -Id $_.ProcessId).CloseMainWindow() | Out-Null; Start-Sleep 2 }
-Start-Sleep 2
-Windows | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+# Two windows share one browser process, and each request closes one of them.
+Start-Sleep 5
+for ($i = 0; $i -lt 6 -and @(Windows).Count; $i++) {
+  Windows | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue } | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+  Start-Sleep 2
+}
+Check 'its windows close' (-not @(Windows).Count)
 Check 'the program quits after its window closes' ($app.WaitForExit(15000))
