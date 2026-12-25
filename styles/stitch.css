@@ -1,10 +1,110 @@
 [data-style=stitch] {
   --p1: #2e5fb3; --p2: #f2a93b;
-  --page: #2c5a5e; --ink: #fbf4e4; --card: #3a6d71; --frame: #e8dcc2; --hole: #0000; --hole-hover: #fff8;
-  --gap: 0%; --round: 0%; --card-round: 14px;
-  --display: "Mali"; --in: sew-in; --out: fade-out; --time: .7s; --ease: steps(12);
-  --weave: repeating-linear-gradient(0deg, #a8936933 0 1px, #0000 1px 5px), repeating-linear-gradient(90deg, #a8936933 0 1px, #0000 1px 5px);
-  --scene: repeating-linear-gradient(45deg, #ffffff0a 0 2px, #0000 2px 7px);
+  --page: #2c5a5e; --ink: #fbf4e4; --card: #386a6e; --frame: none; --hole: #0000; --hole-hover: #fff9;
+  --gap: 2.5%; --round: 7%; --card-round: 14px;
+  --display: "Mali"; --in: stitch-sew; --out: stitch-unpick; --time: .8s; --ease: linear;
+  /* Linen: an over-and-under weave, with a few thicker threads each way. */
+  --linen:
+    repeating-linear-gradient(0deg, #0000 0 22px, #a88f6326 22px 24px, #0000 24px 61px, #fff3 61px 63px),
+    repeating-linear-gradient(90deg, #0000 0 34px, #a88f6326 34px 36px, #0000 36px 53px, #fff3 53px 55px),
+    conic-gradient(#fff5 25%, #a88f6338 0 50%, #fff5 0 75%, #a88f6320 0) 0 0 / 4px 4px,
+    #eadfc8;
+  --scene:
+    radial-gradient(120% 90% at 50% 30%, #0000 40%, #0b262955),
+    repeating-linear-gradient(45deg, #ffffff0b 0 2px, #0000 2px 6px),
+    repeating-linear-gradient(-45deg, #0000000d 0 2px, #0000 2px 6px);
+  --thread: #fbf4e48c;
 }
-[data-style=stitch] .cell::before { box-shadow: inset 0 0 0 1px #a8936977; }
-@keyframes sew-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+/* A wooden frame around the linen. The turn colour is piping between the two. */
+[data-style=stitch] .board-wrap {
+  isolation: isolate; border-radius: 3px; outline-offset: -5px; box-shadow: none;
+}
+[data-style=stitch] .board-wrap::before {
+  content: ""; position: absolute; z-index: -1; inset: -9px; border-radius: 9px;
+  background:
+    repeating-linear-gradient(91deg, #0000 0 17px, #5a2f1230 17px 18px, #0000 18px 29px, #ffe0b01c 29px 31px),
+    repeating-linear-gradient(1deg, #0000 0 5px, #5a2f1226 5px 6px, #0000 6px 13px),
+    linear-gradient(160deg, #c98f58, #a56a38 55%, #8a5429);
+  box-shadow:
+    inset 0 2px 0 #f0c48c99, inset 0 -3px 0 #4d290f77, inset 0 0 0 1px #5a331699,
+    0 0 0 1px #3d2210, 0 9px 0 -2px #15363a99, 0 16px 22px -4px #0007;
+}
+
+[data-style=stitch] #board::before {
+  content: ""; position: absolute; z-index: -1; inset: 4px; background: var(--linen);
+  box-shadow: inset 0 0 12px 3px #5a3f1c66;
+}
+
+/* Empty squares are marked out with running stitches, meeting at pricked holes. */
+[data-style=stitch] .cell::before {
+  inset: 0; border-radius: 0;
+  background:
+    radial-gradient(closest-side, #6e572f 12%, #0000 20%) 50% 50% / 25% 25%,
+    linear-gradient(var(--hole), var(--hole));
+  opacity: .5; border: 1px dashed #7d6233;
+}
+[data-style=stitch] .cell.taken::before { background: none; }
+[data-style=stitch] .cell:not(.taken):hover::before {
+  background: linear-gradient(var(--hole-hover), var(--hole-hover)); opacity: 1;
+}
+
+/* The last move: white tacking round the block, and a solid ring on the
+   square played. Both wait for the sewing. */
+[data-style=stitch] .cell.took::after {
+  background: #14233826; border: 2px dashed #fff; box-shadow: 0 0 0 1.5px #142338; animation-delay: .7s;
+}
+[data-style=stitch] .cell.last::after {
+  background: #14233855; animation-delay: .7s;
+  box-shadow: 0 0 0 1.5px #142338, inset 0 0 0 3px #fff, inset 0 0 0 4.5px #142338;
+}
+
+/* Patches sewn on to the page. */
+[data-style=stitch] .score { outline: 2px dashed var(--thread); outline-offset: -9px; box-shadow: 0 3px 0 #0003; }
+[data-style=stitch] .tug i {
+  background-image: repeating-linear-gradient(115deg, #0003 0 2px, #0000 2px 5px, #fff4 5px 7px, #0000 7px 9px);
+}
+
+[data-style=stitch] ::placeholder { color: #d9dccf; opacity: 1; }
+
+/* Completing a block: a running-stitch ring, and a scatter of buttons. */
+[data-style=stitch] .ring { border: 5px dashed #c22f3d; box-shadow: 0 0 0 2.5px #fff, inset 0 0 0 2.5px #fff; }
+[data-style=stitch] .bit { width: 16px; height: 16px; margin: -8px; box-shadow: 0 0 0 1.5px #fff, inset 0 0 0 2.5px #0002; }
+[data-style=stitch] .bit::after {
+  content: ""; position: absolute; inset: 4px;
+  background: radial-gradient(circle, #142338 0 1.3px, #0000 1.8px) 0 0 / 50% 50%;
+}
+
+/* A needle that works along each row just ahead of the sewing. It uses the empty
+   square's own pseudo-element, which a finished tile covers anyway. */
+[data-style=stitch] .cell:has(.arrive)::before {
+  z-index: 2; border: 0; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M0 19q3-4 9-3L52 3 11 24q-8 3-11-5z' fill='%23eef3f8' stroke='%2333435a' stroke-width='1.6'/%3E%3Cpath d='M5 20l7-2' stroke='%2333435a' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  animation: stitch-needle var(--time) var(--delay, 0s) linear;
+}
+[data-style=stitch] .cell:has(.leave)::before { animation-delay: calc(var(--delay, 0s) + var(--time) * .5); }
+
+/* Three rows, each sewn from left to right. The fourth and fifth points
+   of each clip follow the needle. */
+@keyframes stitch-sew {
+  0% { clip-path: polygon(0 0, 100% 0, 100% 0, 0 0, 0 33.4%, 0 33.4%); }
+  33% { clip-path: polygon(0 0, 100% 0, 100% 0, 100% 0, 100% 33.4%, 0 33.4%); }
+  33.1% { clip-path: polygon(0 0, 100% 0, 100% 33.4%, 0 33.4%, 0 66.7%, 0 66.7%); }
+  66% { clip-path: polygon(0 0, 100% 0, 100% 33.4%, 100% 33.4%, 100% 66.7%, 0 66.7%); }
+  66.1% { clip-path: polygon(0 0, 100% 0, 100% 66.7%, 0 66.7%, 0 100%, 0 100%); }
+  100% { clip-path: polygon(0 0, 100% 0, 100% 66.7%, 100% 66.7%, 100% 100%, 0 100%); }
+}
+@keyframes stitch-needle {
+  0% { opacity: 1; transform: translate(0, 0); }
+  33% { opacity: 1; transform: translate(100%, 0); }
+  33.1% { opacity: 1; transform: translate(0, 33%); }
+  66% { opacity: 1; transform: translate(100%, 33%); }
+  66.1% { opacity: 1; transform: translate(0, 66%); }
+  95% { opacity: 1; transform: translate(88%, 66%); }
+  100% { opacity: 0; transform: translate(100%, 50%); }
+}
+/* Unpicked from the last stitch back to the first, as the cloth relaxes. */
+@keyframes stitch-unpick {
+  from { clip-path: inset(0); transform: none; }
+  to { clip-path: inset(0 0 100% 0); transform: translateY(-5%) rotate(-3deg); }
+}
