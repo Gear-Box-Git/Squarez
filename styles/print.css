@@ -1,8 +1,104 @@
 [data-style=print] {
   --p1: #1d45b8; --p2: #ff8f1f;
-  --page: #ffc3d3; --ink: #1a1a2e; --card: #fff; --frame: #fff; --hole: #f1eef0; --hole-hover: #ffe3eb;
-  --gap: 1%; --round: 0%; --card-round: 0px;
-  --display: "Dela Gothic One"; --in: stamp-in; --out: fade-out; --time: .38s; --ease: cubic-bezier(.3,1.4,.5,1);
-  --scene: radial-gradient(circle, #ff7fa2 22%, #0000 24%) 0 0 / 18px 18px;
+  --page: #ffc3d3; --ink: #1a1a2e; --card: #fff; --frame: #fff; --hole: #f6f1ec; --hole-hover: #ffdbe5;
+  --pink: #ff6f98;
+  --gap: 1.5%; --round: 0%; --card-round: 0px;
+  --display: "Dela Gothic One"; --in: print-stamp; --out: print-slip; --time: .42s; --ease: linear;
+  /* A pale halftone that swells towards the top and bottom of the poster. */
+  --dots:
+    linear-gradient(#0000, var(--page) 34% 60%, #0000),
+    radial-gradient(circle, #ffabc2 32%, #0000 35%) 0 0 / 16px 16px,
+    radial-gradient(circle, #ffabc2 32%, #0000 35%) 8px 8px / 16px 16px;
+  --scene: var(--dots);
 }
-@keyframes stamp-in { from { transform: scale(1.9) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* With room to spare, the poster gains a printed strip of each ink. */
+@media (min-width: 860px) {
+  [data-style=print] {
+    --scene:
+      repeating-linear-gradient(-45deg, #fff 0 5px, var(--p2) 5px 18px) top / 100% 12px no-repeat,
+      radial-gradient(circle, #fff 2px, #0000 2.6px) bottom / 12px 12px repeat-x,
+      linear-gradient(var(--p1), var(--p1)) bottom / 100% 12px no-repeat,
+      var(--dots);
+  }
+}
+
+/* Lettering and controls: flat blocks with a second ink printed out of line. */
+[data-style=print] h1 { color: var(--p1); text-shadow: .06em .05em 0 var(--p2); letter-spacing: -.01em; }
+[data-style=print] .tools button,
+[data-style=print] #again,
+[data-style=print] dialog :is(#setup-close, #start) {
+  box-shadow: 4px 4px 0 var(--pink); transition: transform .08s, box-shadow .08s;
+}
+[data-style=print] :is(.tools button, #again, #setup-close, #start):active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--pink); }
+[data-style=print] dialog { box-shadow: 10px 10px 0 var(--p1); }
+
+[data-style=print] .score { box-shadow: 5px 5px 0 var(--pink); }
+[data-style=print] #score-1.on { box-shadow: 7px 7px 0 var(--p1); }
+[data-style=print] #score-2.on { box-shadow: 7px 7px 0 var(--p2); }
+[data-style=print] .score svg { border-radius: 0; }
+[data-style=print] .score p { border-radius: 0; rotate: 2deg; }
+[data-style=print] .tug { border-radius: 0; box-shadow: 0 0 0 2px var(--ink); }
+[data-style=print] .tug i:first-child { background: radial-gradient(circle, #fff 1.6px, #0000 2px) 0 0 / 8px 6px, var(--p1); }
+[data-style=print] .tug i:last-child { background: repeating-linear-gradient(-45deg, #fff 0 2px, #0000 2px 9px), var(--p2); }
+
+/* This lettering is wide, so narrow phones need it smaller to stay on one line. */
+@media (max-width: 385px) {
+  [data-style=print] h1 { font-size: 23px; }
+  [data-style=print] header { column-gap: 8px; }
+  [data-style=print] .score h2 { font-size: 14px; }
+}
+
+/* The status is pasted on a plain strip, clear of the dots. It always has room
+   for two lines, or a result and its button, so the board stays put on a phone. */
+[data-style=print] .news { min-height: 72px; align-self: center; padding: 6px 12px; background: var(--card); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--turn); }
+[data-style=print] #status { flex-basis: 140px; }
+@media (max-width: 480px) { [data-style=print] #status.won { font-size: 17px; } }
+[data-style=print] #styles button { box-shadow: 3px 3px 0 var(--pink); }
+[data-style=print] #styles svg { border-radius: 0; }
+
+/* The board is a sheet of paper, edged in ink over a slipped block of colour. */
+[data-style=print] .board-wrap { box-shadow: 0 0 0 8px var(--ink), 9px 7px 0 7px var(--pink); }
+@media (min-width: 860px) {
+  [data-style=print] .board-wrap { box-shadow: 0 0 0 8px var(--ink), 13px 13px 0 8px var(--pink); }
+}
+
+/* Empty squares carry a faint registration cross. */
+[data-style=print] .cell::before {
+  background:
+    linear-gradient(#e3a9b8, #e3a9b8) center / 22% 1.5px no-repeat,
+    linear-gradient(#e3a9b8, #e3a9b8) center / 1.5px 22% no-repeat,
+    var(--hole);
+}
+[data-style=print] .cell:not(.taken):hover::before { background: var(--hole-hover); }
+[data-style=print] .cell.taken::before { background: var(--pink); }
+[data-style=print] .cell.beaten::before { background: var(--hole); }
+
+/* The latest move is framed rather than shaded, so the inks stay bright. */
+[data-style=print] .cell.took::after { background: none; box-shadow: inset 0 0 0 2px var(--ink); }
+[data-style=print] .cell.last::after { background: none; box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 4.5px #fff; }
+
+/* A stamp swings down heel first, hits at 45%, squashes and settles. The old tile
+   is jolted out of line and stays until the new one covers it. */
+[data-style=print] .cell:is(.last, .took):not(:focus-visible) { z-index: 1; }
+[data-style=print] .leave { animation-duration: var(--time); animation-timing-function: linear; }
+[data-style=print] .leave + .arrive { animation-delay: var(--delay, 0s); }
+[data-style=print] .cell:has(.arrive)::before { animation: print-thump var(--time) var(--delay, 0s) both; }
+
+@keyframes print-stamp {
+  0% { transform: translateY(-46%) rotateX(38deg) rotate(-9deg) scale(1.75); opacity: 0; animation-timing-function: cubic-bezier(.6, 0, 1, .7); }
+  14% { opacity: 1; }
+  45% { transform: rotate(1.5deg) scale(1.05, .9); animation-timing-function: ease-out; }
+  66% { transform: rotate(-1.5deg) scale(.95, 1.03); animation-timing-function: ease-in-out; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes print-slip {
+  30% { transform: translate(-5%, 4%) rotate(-5deg); }
+  45% { transform: translate(-3%, 3%) scale(.9); opacity: 1; }
+  46%, 100% { transform: scale(.9); opacity: 0; }
+}
+@keyframes print-thump {
+  0%, 44% { transform: scale(.9); opacity: 0; }
+  45% { transform: scale(1); opacity: 1; animation-timing-function: ease-out; }
+  72% { transform: scale(1.3); opacity: .9; }
+  100% { transform: none; opacity: 1; }
+}
