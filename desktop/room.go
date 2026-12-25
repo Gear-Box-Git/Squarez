@@ -20,6 +20,8 @@ const (
 	quietFor    = 12 * time.Second // three missed pings: the connection is dead
 	seatHeldFor = 20 * time.Second
 	hostGoneFor = 60 * time.Second
+
+	maxPages = 8 // open at once in one seat; more is a page gone wrong
 )
 
 var (
@@ -29,6 +31,7 @@ var (
 	errMove    = errors.New("that move isn't allowed")
 	errRunning = errors.New("the game isn't over yet")
 	errClosed  = errors.New("this game has closed")
+	errPages   = errors.New("this game is open in too many windows")
 )
 
 // setup is what the host picks before a game.
@@ -286,20 +289,28 @@ func (r *room) subscribe(token string) (<-chan state, func(), error) {
 	if n == 0 {
 		return nil, nil, errSeat
 	}
+	s := &r.seats[n-1]
+	if s.conns >= maxPages {
+		return nil, nil, errPages
+	}
 	ch := make(chan state, 1)
 	r.subs[ch] = true
-	r.seats[n-1].conns++
-	r.seats[n-1].heard = time.Now()
-	r.tellLocked()
+	s.heard = time.Now()
+	if s.conns++; s.conns == 1 {
+		r.tellLocked() // they're back
+	} else {
+		ch <- r.stateLocked()
+	}
 	return ch, func() {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		delete(r.subs, ch)
 		// The seat may have gone to someone else in the meantime.
 		if s := &r.seats[n-1]; s.token == token {
-			s.conns--
 			s.since = time.Now()
-			r.tellLocked()
+			if s.conns--; s.conns == 0 {
+				r.tellLocked()
+			}
 		}
 	}, nil
 }
@@ -322,6 +333,13 @@ func (r *room) silent(token string) bool {
 	defer r.mu.Unlock()
 	n := r.seatLocked(token)
 	return n == 0 || time.Since(r.seats[n-1].heard) > quietFor
+}
+
+// deserted reports whether a seat's player has no page open.
+func (r *room) deserted(n int) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.seats[n-1].conns == 0
 }
 
 // hostGone reports whether the host's page has been away too long.

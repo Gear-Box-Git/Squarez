@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"os/user"
+	"strings"
 	"time"
 
 	"squarez"
@@ -56,7 +58,7 @@ func main() {
 // askRunningCopy has a copy that's already running open another window.
 func askRunningCopy(port int) bool {
 	client := http.Client{Timeout: time.Second}
-	res, err := client.Post(fmt.Sprintf("http://127.0.0.1:%d/api/window", port), "application/json", bytes.NewBufferString("{}"))
+	res, err := client.Post(fmt.Sprintf("http://127.0.0.1:%d/api/window", port), "application/json", strings.NewReader(`{"user":"`+userID()+`"}`))
 	if err != nil {
 		return false
 	}
@@ -66,10 +68,20 @@ func askRunningCopy(port int) bool {
 	return res.StatusCode == http.StatusOK && bytes.Contains(body[:n], []byte(appName))
 }
 
+// userID tells apart people signed in to the same computer. Neither kind of ID,
+// on Windows or elsewhere, has characters that need escaping in JSON.
+func userID() string {
+	u, err := user.Current()
+	if err != nil {
+		return ""
+	}
+	return u.Uid
+}
+
 // waitForWindows returns when the player has closed the game. With a window of
 // our own, that's when its browser process ends. In an ordinary browser tab, or if
 // that process handed over to another one, it's when no page has been open for a
-// while.
+// while. A window that has gone to another computer's game may be back much later.
 func (a *app) waitForWindows(windowed bool, exited <-chan struct{}, quit <-chan os.Signal) {
 	grace := 2 * time.Minute
 	started := time.Now()
@@ -91,9 +103,13 @@ func (a *app) waitForWindows(windowed bool, exited <-chan struct{}, quit <-chan 
 		case <-quit:
 			return
 		case <-tick.C:
+			limit := grace
+			if a.away.Load() {
+				limit = 12 * time.Hour
+			}
 			if a.windows.Load() > 0 {
 				idle = time.Now()
-			} else if time.Since(idle) > grace {
+			} else if time.Since(idle) > limit {
 				return
 			}
 		}

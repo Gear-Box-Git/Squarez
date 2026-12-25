@@ -22,6 +22,8 @@
     let events = null;
     let watchdog = 0;
     let finding = 0;
+    let part = ''; // which part of the dialog should be on show
+    let sending = false;
 
     async function call(path, body) {
       let res;
@@ -39,8 +41,13 @@
     const remember = {
       get: key => { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } },
       set: (key, value) => { try { localStorage.setItem(key, value); } catch {} },
-      seat(value) { try { value ? sessionStorage.setItem(SEAT, value) : sessionStorage.removeItem(SEAT); } catch {} },
-      lastSeat() { try { return sessionStorage.getItem(SEAT) ?? ''; } catch { return ''; } },
+      // Kept for this window, and for a new one if this gets closed.
+      seat(value) {
+        for (const store of ['sessionStorage', 'localStorage']) {
+          try { value ? globalThis[store].setItem(SEAT, value) : globalThis[store].removeItem(SEAT); } catch {}
+        }
+      },
+      lastSeat(store) { try { return globalThis[store].getItem(SEAT) ?? ''; } catch { return ''; } },
     };
 
     // ---- The connection to the game ----
@@ -86,7 +93,9 @@
       const asked = token;
       let room;
       try {
-        const res = await fetch(`/api/room?token=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(5000) });
+        const stop = new AbortController();
+        setTimeout(() => stop.abort(), 5000);
+        const res = await fetch(`/api/room?token=${encodeURIComponent(token)}`, { signal: stop.signal });
         room = res.ok ? await res.json() : { seat: 0 };
       } catch {
         if (token === asked) watchdog = setTimeout(lost, 2000);
@@ -111,6 +120,8 @@
       if (latest) {
         table.notice(message);
         table.freeze();
+        $('setup-open').hidden = true;
+        $('leave').textContent = 'Back';
       } else {
         openLobby(message);
       }
@@ -121,9 +132,9 @@
       const other = 2 - seat; // index of the other player in the lists
       const waiting = !names[1];
       if (waiting) {
-        if ($('lan-waiting').hidden || !dialog.open) openDialog('waiting');
-      } else if (dialog.open) {
-        dialog.close();
+        if (part !== 'waiting') openDialog('waiting');
+      } else {
+        closeDialog();
       }
       $('leave').hidden = false;
       $('leave').textContent = mode === 'home' ? 'End game' : 'Leave';
@@ -134,7 +145,13 @@
 
     // What the board does when it's part of a network game.
     const act = (path, body) => call(path, { token, ...body }).catch(e => table.notice(e.message));
-    table.onPlay = (index, number) => act('/api/play', { index, number });
+    // One move at a time, so a double-click doesn't count as a second, wrong move.
+    table.onPlay = async (index, number) => {
+      if (sending || !token) return;
+      sending = true;
+      await call('/api/play', { token, index, number }).catch(() => { if (token) show(); });
+      sending = false;
+    };
     table.onAgain = () => act('/api/again', { round: latest.round });
     table.onRestart = setup => act('/api/restart', setup);
 
@@ -143,13 +160,20 @@
     const bare = url => url.replace('http://', '');
     const say = message => { $('lan-problem').textContent = message; };
 
-    function openDialog(part) {
+    function openDialog(name) {
+      part = name;
       say('');
       for (const id of ['lobby', 'waiting', 'arrive']) $(`lan-${id}`).hidden = id !== part;
       if (!dialog.open) dialog.showModal();
       if (part === 'waiting') showAddresses();
       clearTimeout(finding);
       if (part === 'lobby') find();
+    }
+
+    function closeDialog() {
+      part = '';
+      clearTimeout(finding);
+      if (dialog.open) dialog.close();
     }
 
     function openLobby(message = '') {
@@ -174,12 +198,11 @@
     // Keeps the list of games fresh for as long as it's on show.
     async function find() {
       const games = await call('/api/search').catch(() => null);
-      if (!dialog.open || $('lan-lobby').hidden) return;
+      if (part !== 'lobby') return;
       const list = (games ?? []).map(g => {
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.address = g.address;
-        b.disabled = !g.open;
         const name = document.createElement('strong');
         name.textContent = g.name;
         b.append(name, ` ${g.cols}×${g.rows}${g.open ? '' : ', full'}`);
@@ -196,30 +219,40 @@
 
     // Joining means opening the host's own page, so both players always have the
     // same version of the game.
-    function goTo(address) {
-      const match = /^(?:https?:\/\/)?(\d{1,3}(?:\.\d{1,3}){3})(?::(\d{1,5}))?\/?$/.exec(address.trim());
-      if (!match) {
+    async function goTo(address) {
+      let to = address.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
+      if (!to) {
         say('Type the address shown on the other computer, such as 192.168.1.5:47900.');
         return;
       }
+      if (!to.includes(':')) to += ':47900';
       const name = $('lan-name').value.trim();
       remember.set('squarez-name', name);
       say('Joining…');
-      location.href = `http://${match[1]}:${match[2] ?? 47900}/#${new URLSearchParams({ home: location.port, name })}`;
+      try {
+        await call('/api/check', { to });
+      } catch (e) {
+        say(e.message);
+        return;
+      }
+      if (part !== 'lobby') return; // cancelled in the meantime
+      location.href = `http://${to}/#${new URLSearchParams({ home: location.port, name })}`;
     }
 
     async function host() {
       const name = $('lan-name').value.trim();
       remember.set('squarez-name', name);
       say('');
+      $('lan-host').disabled = true;
       try {
         const setup = { cols: Number($('lan-cols').value), rows: Number($('lan-rows').value), first: Number($('lan-first').value) };
         const { token: mine } = await call('/api/host', { name, ...setup });
         latest = null;
-        connect(mine, 1);
+        await connect(mine, 1);
       } catch (e) {
         say(e.message);
       }
+      $('lan-host').disabled = false;
     }
 
     // A guest's first sight of the game.
@@ -254,17 +287,22 @@
       const was = token;
       disconnect();
       latest = null;
-      if (was) await call(mode === 'home' ? '/api/stop' : '/api/leave', { token: was }).catch(() => {});
       if (mode === 'guest') {
-        if (homePort) location.href = `http://127.0.0.1:${homePort}/`;
+        // Doesn't wait for an answer, as the host may be out of reach.
+        if (was) navigator.sendBeacon('/api/leave', new Blob([JSON.stringify({ token: was })], { type: 'application/json' }));
+        if (homePort) goHome();
         else greet('You have left the game.');
         return;
       }
-      if (dialog.open) dialog.close();
+      if (was) await call('/api/stop', { token: was }).catch(() => {});
+      closeDialog();
+      $('setup-open').hidden = false;
       $('leave').hidden = true;
       $('lan-open').hidden = false;
       table.offline();
     }
+
+    const goHome = () => { location.href = `http://127.0.0.1:${homePort}/`; };
 
     // ---- Setting up ----
     for (const id of ['cols', 'rows']) $(`lan-${id}`).append(...[...$(id).options].map(o => new Option(o.text, o.value)));
@@ -277,7 +315,9 @@
       if (b) goTo(b.dataset.address);
     });
     $('lan-join').addEventListener('click', join);
-    $('lan-close').addEventListener('click', () => dialog.close());
+    $('lan-close').addEventListener('click', closeDialog);
+    $('lan-back').addEventListener('click', goHome);
+    $('lan-back').hidden = !homePort;
     $('lan-cancel').addEventListener('click', leave);
     $('lan-form').addEventListener('submit', e => e.preventDefault());
     $('lan-form').addEventListener('keydown', e => {
@@ -286,11 +326,15 @@
       if (e.target.id === 'lan-guest') join();
       if (e.target.id === 'lan-to') goTo(e.target.value);
     });
-    // Escape shouldn't hide the only way forward, or leave a game open unseen.
+    // Escape closes the lobby, but mustn't hide the only way forward or leave a
+    // game open unseen. Browsers only let a page refuse a few times, so reopen it.
     dialog.addEventListener('cancel', e => {
-      if ($('lan-lobby').hidden) e.preventDefault();
+      if (part !== 'lobby') e.preventDefault();
     });
-    dialog.addEventListener('close', () => clearTimeout(finding));
+    dialog.addEventListener('close', () => {
+      if (part === 'lobby') closeDialog();
+      else if (part && !dialog.open) dialog.showModal();
+    });
 
     async function begin() {
       if (mode === 'home') {
@@ -300,10 +344,12 @@
         history.replaceState(null, '', location.pathname + (homePort ? `#home=${homePort}` : ''));
         $('undo').hidden = $('setup-open').hidden = true;
       }
-      // After a refresh, sit back down in the same seat.
-      const last = remember.lastSeat();
-      const room = last && await call(`/api/room?token=${encodeURIComponent(last)}`).catch(() => null);
-      if (room?.seat) connect(last, room.seat);
+      // After a refresh, or in a new window once the old one has closed, sit back
+      // down in the same seat. The program itself remembers the host's.
+      const same = remember.lastSeat('sessionStorage');
+      const last = same || (mode === 'guest' ? remember.lastSeat('localStorage') : '');
+      const room = (last || mode === 'home') && await call(`/api/room?token=${encodeURIComponent(last)}`).catch(() => null);
+      if (room?.seat && (same || room.deserted)) connect(room.token, room.seat);
       else if (mode === 'guest') arrival.has('name') ? join().then(() => { if (!token) greet($('lan-problem').textContent); }) : greet();
     }
     if (arrival.has('name')) $('lan-guest').value = arrival.get('name');

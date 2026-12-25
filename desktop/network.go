@@ -2,8 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net"
+	"net/http"
+	"net/netip"
 	"sort"
 	"strings"
 	"time"
@@ -42,7 +46,7 @@ func eachNetwork(f func(iface net.Interface, ip net.IP, mask net.IPMask)) {
 		}
 		addrs, _ := i.Addrs()
 		for _, a := range addrs {
-			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && !n.IP.IsLinkLocalUnicast() {
+			if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil {
 				f(i, n.IP.To4(), n.Mask)
 			}
 		}
@@ -73,6 +77,9 @@ func lanAddresses(port int) []string {
 		if ip.Equal(main) {
 			rank = 0
 		}
+		if ip.IsLinkLocalUnicast() { // two computers joined by a cable, or no network
+			rank = 3
+		}
 		list = append(list, entry{fmt.Sprintf("http://%s:%d", ip, port), rank})
 	})
 	sort.SliceStable(list, func(a, b int) bool { return list[a].rank < list[b].rank })
@@ -91,7 +98,7 @@ func answerSearches(port int, current func() game) (stop func()) {
 		return func() {}
 	}
 	go func() {
-		buf := make([]byte, 64)
+		buf := make([]byte, 2048)
 		for {
 			n, from, err := conn.ReadFromUDP(buf)
 			if ne, ok := err.(net.Error); err != nil && (!ok || !ne.Timeout()) {
@@ -108,6 +115,29 @@ func answerSearches(port int, current func() game) (stop func()) {
 		}
 	}()
 	return func() { conn.Close() }
+}
+
+// checkGame makes sure there's a Squarez game at an address like 192.168.1.5:47900.
+func checkGame(address string) error {
+	at, err := netip.ParseAddrPort(address)
+	if err != nil || !at.Addr().Is4() || at.Port() == 0 {
+		return errors.New("that address isn't right. It should look like 192.168.1.5:47900")
+	}
+	client := http.Client{
+		Timeout:       3 * time.Second,
+		Transport:     &http.Transport{DisableKeepAlives: true}, // and no proxy
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	res, err := client.Get("http://" + at.String() + "/api/room")
+	if err != nil {
+		return errors.New("can't reach a game at that address. Check that it's still open, and that Squarez is allowed through Windows Firewall on the host's computer")
+	}
+	defer res.Body.Close()
+	var found game
+	if json.NewDecoder(io.LimitReader(res.Body, 4<<10)).Decode(&found) != nil || found.App != appName {
+		return errors.New("there's no game open at that address")
+	}
+	return nil
 }
 
 // searchGames asks every network this computer is on who is hosting.

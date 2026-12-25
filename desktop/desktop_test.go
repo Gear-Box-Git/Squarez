@@ -217,3 +217,58 @@ func TestSearchFindsAGame(t *testing.T) {
 	}
 	t.Error("didn't find the game")
 }
+
+func TestCheckGame(t *testing.T) {
+	a := &app{files: squarez.Files}
+	r, _ := newRoom("Ann", small)
+	a.room = r
+	lan := httptest.NewServer(a.handler(false))
+	defer lan.Close()
+	other := httptest.NewServer(http.NotFoundHandler())
+	defer other.Close()
+	if err := checkGame(strings.TrimPrefix(lan.URL, "http://")); err != nil {
+		t.Error(err)
+	}
+	for _, bad := range []string{"", "example.com:80", "999.1.1.1:80", "127.0.0.1:99999", "127.0.0.1:1", strings.TrimPrefix(other.URL, "http://")} {
+		if checkGame(bad) == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestHostGetsTheirSeatBack(t *testing.T) {
+	a := &app{files: squarez.Files}
+	r, _ := newRoom("Ann", small)
+	a.room = r
+	ask := func(home bool) string {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", "http://127.0.0.1/api/room", nil)
+		a.handler(home).ServeHTTP(w, req)
+		var out struct{ Token string }
+		json.Unmarshal(w.Body.Bytes(), &out)
+		return out.Token
+	}
+	if ask(true) != r.seats[0].token {
+		t.Error("the host's new window didn't get the seat")
+	}
+	if ask(false) != "" {
+		t.Error("the network was given the host's seat")
+	}
+	_, done, _ := r.subscribe(r.seats[0].token)
+	defer done()
+	if ask(true) != "" {
+		t.Error("a second window took the seat from the first")
+	}
+}
+
+func TestPagesPerSeatAreLimited(t *testing.T) {
+	r, host, _ := table(t, small)
+	for range maxPages {
+		if _, _, err := r.subscribe(host); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := r.subscribe(host); err != errPages {
+		t.Errorf("got %v", err)
+	}
+}

@@ -22,7 +22,9 @@ type app struct {
 	files     fs.FS
 	lanPort   int // preferred port, for both the page and the search for games
 	windows   atomic.Int32
+	away      atomic.Bool // our window has gone to another computer's game
 	openPage  func()
+	hosting   sync.Mutex // held while a game is being opened or closed
 	mu        sync.Mutex // guards the fields below
 	room      *room
 	stopLAN   func()
@@ -44,7 +46,11 @@ func (a *app) host(name string, s setup) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	a.stopHosting()
+	a.hosting.Lock()
+	defer a.hosting.Unlock()
+	if old := a.current(); old != nil {
+		a.closeRoom(old)
+	}
 	ln, err := listen("0.0.0.0", a.lanPort)
 	if err != nil {
 		return "", fmt.Errorf("couldn't open a game on the network: %w", err)
@@ -86,15 +92,18 @@ func (a *app) host(name string, s setup) (string, error) {
 }
 
 func (a *app) stopHosting() {
-	a.mu.Lock()
-	r := a.room
-	a.mu.Unlock()
-	if r != nil {
+	if r := a.current(); r != nil {
 		a.stopRoom(r)
 	}
 }
 
 func (a *app) stopRoom(r *room) {
+	a.hosting.Lock()
+	defer a.hosting.Unlock()
+	a.closeRoom(r)
+}
+
+func (a *app) closeRoom(r *room) {
 	r.close()
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -105,7 +114,7 @@ func (a *app) stopRoom(r *room) {
 }
 
 func newServer(h http.Handler) *http.Server {
-	return &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second, MaxHeaderBytes: 16 << 10, ErrorLog: log.New(discard{}, "", 0)}
+	return &http.Server{Handler: h, ReadTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10, ErrorLog: log.New(discard{}, "", 0)}
 }
 
 type discard struct{}
@@ -138,9 +147,17 @@ func (a *app) handler(home bool) http.Handler {
 			return
 		}
 		st := r.snapshot()
+		token := req.URL.Query().Get("token")
+		if home && token == "" && r.deserted(1) {
+			token = r.seats[0].token // the host closed their window and came back
+		}
+		seat := r.seatOf(token)
+		if seat == 0 {
+			token = ""
+		}
 		reply(w, map[string]any{
-			"room": st.Room, "host": st.Names[0], "cols": st.Cols, "rows": st.Rows, "open": r.open(),
-			"seat": r.seatOf(req.URL.Query().Get("token")),
+			"app": appName, "room": st.Room, "host": st.Names[0], "cols": st.Cols, "rows": st.Rows, "open": r.open(),
+			"seat": seat, "token": token, "deserted": seat != 0 && r.deserted(seat),
 		})
 	})
 	mux.HandleFunc("GET /api/events", a.events)
@@ -152,6 +169,8 @@ func (a *app) handler(home bool) http.Handler {
 		Index  int    `json:"index"`
 		Number int    `json:"number"`
 		Round  int    `json:"round"`
+		To     string `json:"to"`
+		User   string `json:"user"`
 	}
 	post := func(path string, do func(*room, call) (any, error)) {
 		mux.HandleFunc("POST "+path, func(w http.ResponseWriter, req *http.Request) {
@@ -198,7 +217,19 @@ func (a *app) handler(home bool) http.Handler {
 			a.stopRoom(r)
 			return nil, nil
 		})
-		post("/api/window", func(*room, call) (any, error) {
+		// Called just before the window goes to a host's page, since a page that
+		// fails to open would leave the player with no way back.
+		post("/api/check", func(_ *room, c call) (any, error) {
+			if err := checkGame(c.To); err != nil {
+				return nil, err
+			}
+			a.away.Store(true)
+			return nil, nil
+		})
+		post("/api/window", func(_ *room, c call) (any, error) {
+			if c.User != userID() {
+				return nil, errors.New("this copy belongs to someone else signed in to this computer")
+			}
 			go a.openPage()
 			return appName, nil
 		})
@@ -213,6 +244,7 @@ func (a *app) handler(home bool) http.Handler {
 		// An open connection from each window, so the program knows when to quit.
 		mux.HandleFunc("GET /api/alive", func(w http.ResponseWriter, req *http.Request) {
 			a.windows.Add(1)
+			a.away.Store(false)
 			defer a.windows.Add(-1)
 			stream(w, req, nil, nil, func() bool { return false })
 		})
@@ -236,6 +268,11 @@ func guard(home bool, next http.Handler) http.Handler {
 		// Other sites can't send JSON here without permission, which we never give.
 		if req.Method == http.MethodPost && req.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "Expected JSON", http.StatusUnsupportedMediaType)
+			return
+		}
+		site := req.Header.Get("Sec-Fetch-Site")
+		if strings.HasPrefix(req.URL.Path, "/api/") && (site == "cross-site" || site == "same-site") {
+			http.Error(w, "Wrong site", http.StatusForbidden)
 			return
 		}
 		if o := req.Header.Get("Origin"); o != "" && o != "http://"+req.Host {
@@ -282,6 +319,7 @@ func (a *app) events(w http.ResponseWriter, req *http.Request) {
 func stream(w http.ResponseWriter, req *http.Request, states <-chan state, closed <-chan struct{}, silent func() bool) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	rc := http.NewResponseController(w)
+	rc.SetReadDeadline(time.Time{}) // the usual limit is for short requests
 	send := func(event string, v any) bool {
 		data, _ := json.Marshal(v)
 		rc.SetWriteDeadline(time.Now().Add(2 * pingEvery))

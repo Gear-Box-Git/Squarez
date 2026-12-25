@@ -9,7 +9,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256, which actions/checkout can't fetch.
+      - run: git clone --depth 1 --branch "$env:GITHUB_REF_NAME" "https://github.com/$env:GITHUB_REPOSITORY" .
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - run: node --test
