@@ -1,9 +1,106 @@
 [data-style=arcade] {
-  --p1: #2f7fe6; --p2: #ffc02e;
-  --page: #121216; --ink: #f4f4f0; --card: #25252d; --frame: #34343f; --hole: #1b1b21; --hole-hover: #3c3c49;
+  --p1: #2f7fe6; --p2: #ffab2e;
+  --page: #100d1f; --ink: #f6f3e6; --card: #262145; --frame: #453d78; --hole: #1d1938; --hole-hover: #3a3368;
   --gap: 3%; --round: 0%; --card-round: 0px;
-  --display: "Pixelify Sans"; --in: blip-in; --out: blip-out; --time: .45s; --ease: steps(5);
-  --scene: repeating-linear-gradient(0deg, #ffffff09 0 2px, #0000 2px 5px);
+  --display: "Pixelify Sans"; --in: arcade-in; --out: arcade-out; --time: .4s; --ease: step-end;
+  /* Square stars over two rows of blocky hills. */
+  --scene:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 14' shape-rendering='crispEdges'%3E%3Cpath fill='%23211942' d='M0 14V9h3V7h3V5h4V3h5v2h3v3h4v2h5V7h3V5h2V3h3V1h6v2h3v3h3v2h4v2h6v4z'/%3E%3Cpath fill='%232f2560' d='M0 14v-2h7v-2h4V9h6v2h5v1h10v-1h4V9h3V8h7v2h4v2h10v2z'/%3E%3C/svg%3E") 0 100% / 480px 112px repeat-x,
+    conic-gradient(from 270deg at 4px 4px, #f6f3e677 90deg, #0000 0) 37px 61px / 311px 273px,
+    conic-gradient(from 270deg at 4px 4px, #ffab2e77 90deg, #0000 0) 190px 150px / 433px 397px,
+    conic-gradient(from 270deg at 2px 2px, #9d8cffaa 90deg, #0000 0) 120px 20px / 167px 139px,
+    linear-gradient(#0000 60%, #17122e 0 80%, #1b1537 0);
+  /* The outline of a tile: a square with one pixel missing from each corner. */
+  --notched: polygon(6.25% 0, 93.75% 0, 93.75% 6.25%, 100% 6.25%, 100% 93.75%, 93.75% 93.75%, 93.75% 100%, 6.25% 100%, 6.25% 93.75%, 0 93.75%, 0 6.25%, 6.25% 6.25%);
 }
-@keyframes blip-in { from { transform: scale(0, 1.6); } 50% { transform: scale(1.4, .4); } to { transform: none; } }
-@keyframes blip-out { to { transform: scale(1.5, 0); } }
+
+/* Motion is a few held poses, like sprite frames, instead of smooth movement. */
+@keyframes arcade-in {
+  0% { transform: scale(0); }
+  1% { transform: scale(.25); }
+  20% { transform: scale(.625, 1.25); }
+  42% { transform: scale(1.25, .75); }
+  64% { transform: scale(.875, 1.125); }
+  82%, to { transform: none; }
+}
+/* The old tile squashes to a line and shuts off, like a screen losing power. */
+@keyframes arcade-out {
+  0% { transform: scale(1.125, .75); }
+  30% { transform: scale(1.125, .375); }
+  60% { transform: scale(1, .125); }
+  85% { transform: scale(.375, .125); }
+  to { transform: scale(0); }
+}
+@keyframes arcade-hop {
+  0%, 60%, to { transform: none; }
+  20% { transform: translateY(-12.5%); }
+  40% { transform: translateY(-18.75%); }
+  80% { transform: scale(1.125, .875) translateY(6.25%); }
+}
+@keyframes arcade-idle { 50% { transform: translateY(-6.25%); } }
+[data-style=arcade] .leave { animation-timing-function: step-end; }
+[data-style=arcade] .cheer svg { animation-name: arcade-hop; animation-timing-function: step-end; }
+[data-style=arcade] .beaten svg { animation-timing-function: steps(3); }
+
+/* ---- Cabinet: a purple case, a strip lit in the current player's colour, and
+   a dark screen. Shadows draw the stepped corners, so nothing moves. ---- */
+[data-style=arcade] body { background-attachment: fixed; }
+[data-style=arcade] .board-wrap {
+  --case: 10px; --side: #5b4fa3; --lit: #8a7ddb; --dark: #332b66;
+  outline: 0; transition: box-shadow .3s steps(3);
+  box-shadow:
+    0 -5px var(--turn), 0 5px var(--turn), -5px 0 var(--turn), 5px 0 var(--turn),
+    0 0 0 calc(var(--case) - 5px) var(--side),
+    0 calc(2px - var(--case)) var(--side), 0 calc(0px - var(--case)) var(--lit),
+    0 var(--case) var(--side), calc(0px - var(--case)) 0 var(--side), var(--case) 0 var(--side),
+    0 calc(var(--case) + 4px) var(--dark);
+}
+@media (min-width: 860px) { [data-style=arcade] .board-wrap { --case: 15px; } }
+[data-style=arcade] #board { background: #0a0814; box-shadow: 0 0 0 4px #0a0814; }
+[data-style=arcade] .board-wrap::after {
+  content: ""; position: absolute; inset: 6px; pointer-events: none;
+  background: repeating-linear-gradient(#0000 0 3px, #0a081420 3px 4px);
+}
+
+/* Empty squares are sockets, shaded the opposite way round to the tiles. */
+[data-style=arcade] .cell::before {
+  clip-path: var(--notched);
+  background:
+    linear-gradient(#0000 93.75%, #352e60 0), linear-gradient(90deg, #0000 93.75%, #352e60 0),
+    linear-gradient(#110e24 6.25%, #0000 0), linear-gradient(90deg, #110e24 6.25%, #0000 0), var(--hole);
+}
+[data-style=arcade] .cell:not(.taken):hover::before { background: var(--hole-hover); }
+[data-style=arcade] .cell.last::after, [data-style=arcade] .cell.took::after { clip-path: var(--notched); }
+
+/* ---- Everything around the board ---- */
+[data-style=arcade] h1 { letter-spacing: .02em; text-shadow: .08em .08em #2461b8; }
+
+/* The pixel font is wide, so keep a two-line result inside the space already there. */
+@media (max-width: 859px) { [data-style=arcade] #status.won { font-size: 20px; } }
+
+[data-style=arcade] .score { --edge: var(--card); background-clip: padding-box; border-color: #0000; transition-timing-function: steps(3); }
+[data-style=arcade] .score::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: 0 -4px var(--edge), 0 4px var(--edge), -4px 0 var(--edge), 4px 0 var(--edge);
+}
+[data-style=arcade] #score-1.on { --edge: var(--p1); }
+[data-style=arcade] #score-2.on { --edge: var(--p2); }
+[data-style=arcade] .score svg { border-radius: 0; }
+[data-style=arcade] .score.on svg { animation: arcade-idle 1s step-end infinite; }
+[data-style=arcade] .score p { border-radius: 0; z-index: 1; }
+[data-style=arcade] .tug { border-radius: 0; }
+[data-style=arcade] .tug i {
+  background-image: repeating-linear-gradient(90deg, #0000 0 8px, #0a081488 8px 10px);
+  transition-timing-function: steps(6);
+}
+
+/* Push buttons with stepped corners and a thick lower edge that presses in. */
+[data-style=arcade] :is(.tools, .news, .pair) button {
+  border: 0; margin: 2px;
+  box-shadow: inset 0 -4px #0006, 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink);
+}
+[data-style=arcade] :is(.tools, .news, .pair) button:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 4px #0006, 0 -2px var(--ink), 0 2px var(--ink), -2px 0 var(--ink), 2px 0 var(--ink); }
+[data-style=arcade] #styles button[data-style=arcade] svg { border-radius: 0; }
+
+[data-style=arcade] .bit { border-radius: 0 !important; }
+[data-style=arcade] .gain { border-radius: 0; }
