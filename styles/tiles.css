@@ -1,9 +1,60 @@
+/* Azulejos: a panel of glazed tiles being laid on a dark, tiled wall. */
 [data-style=tiles] {
   --p1: #1c4fae; --p2: #f0a01c;
-  --page: #6b2233; --ink: #fff3e6; --card: #83303f; --frame: #f2ece2; --hole: #fffdf8; --hole-hover: #e9eef5;
-  --gap: 2%; --round: 3%; --card-round: 4px;
-  --display: "Limelight"; --in: flip-in; --out: flip-out; --time: .6s; --ease: ease-in-out;
-  --scene: repeating-conic-gradient(#ffffff0b 0 25%, #0000 0 50%) 0 0 / 96px 96px;
+  --page: #57192a; --ink: #fff3e6; --card: #6f2637; --card-round: 5px;
+  /* Grout, and the combed mortar waiting for a tile. */
+  --frame: #b9ab97;
+  --hole: repeating-linear-gradient(115deg, #0000 0 9%, #a08c701f 11% 13%, #0000 15% 18%), #efe7d9;
+  --hole-hover: #fffaf0;
+  --gap: max(.5px, 1.1%); --round: 3%;
+  --display: "Limelight"; --in: tiles-turn-in; --out: tiles-turn-out; --time: .6s; --ease: ease-out;
+  /* Light from the top left, over the same corner circles in the wall's own colour. */
+  --scene:
+    radial-gradient(120% 90% at 25% 0, #ffb98a26, #0000 55%, #0005) fixed,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cg fill='none' stroke='%23ffd9c0' stroke-opacity='.09' stroke-width='3'%3E%3Ccircle r='32'/%3E%3Ccircle cx='88' r='32'/%3E%3Ccircle cy='88' r='32'/%3E%3Ccircle cx='88' cy='88' r='32'/%3E%3Cpath d='M44 18q4 22 26 26-22 4-26 26-4-22-26-26 22-4 26-26z'/%3E%3C/g%3E%3Cpath d='M0 .5h88M.5 0v88' stroke='%23000' stroke-opacity='.3'/%3E%3Cpath d='M1 1.5h87M1.5 1v87' stroke='%23fff' stroke-opacity='.06'/%3E%3C/svg%3E") 0 0 / 88px 88px;
 }
-@keyframes flip-in { from { transform: rotateY(-90deg); } 70% { transform: rotateY(14deg); } to { transform: none; } }
-@keyframes flip-out { to { transform: rotateY(90deg); } }
+
+/* ---- Board housing: a painted ceramic border inside a dark stone moulding ---- */
+[data-style=tiles] .board-wrap {
+  border-radius: 3px;
+  box-shadow: 0 0 0 6px #2b0b14, 0 0 0 8px #a04f60, 0 0 0 9px #2b0b14, 0 14px 22px 4px #0007;
+}
+[data-style=tiles] .board-wrap::before {
+  content: ""; position: absolute; inset: 0; border: 9px solid; pointer-events: none;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath fill='%23fbf3e4' d='M0 0h36v36H0z'/%3E%3Cg fill='%237a2a3c'%3E%3Cpath d='M9 4.5l9-3 9 3-9 3zM9 31.5l9-3 9 3-9 3zM4.5 9l3 9-3 9-3-9zM31.5 9l3 9-3 9-3-9z'/%3E%3Cpath d='M2 2h5v5H2zM29 2h5v5h-5zM2 29h5v5H2zM29 29h5v5h-5z'/%3E%3C/g%3E%3C/svg%3E") 9 round;
+}
+
+/* ---- Squares ---- */
+[data-style=tiles] .cell::before { box-shadow: inset 0 2px 3px #5b43304d; }
+
+/* The rest of the last move's block: a plain shade, as hatching would fight with
+   the painted pattern. The clicked square keeps its darker shade and ring. */
+[data-style=tiles] .cell.took::after { background: #14060a3d; }
+
+/* A turning tile rises over its neighbours. */
+[data-style=tiles] .cell:has(.arrive) { z-index: 1; }
+
+/* The face darkens as it turns away from the light: fading the drawing shows the
+   dark clay behind it. */
+[data-style=tiles] :is(.arrive, .leave) { background: #2b1410; }
+[data-style=tiles] .arrive use { animation: tiles-shade var(--time) var(--delay, 0s) ease-out both; }
+[data-style=tiles] .leave + .arrive use { animation-delay: calc(var(--delay, 0s) + var(--time) * .5); }
+[data-style=tiles] .leave use { animation: tiles-shade calc(var(--time) * .5) var(--delay, 0s) ease-in reverse both; }
+
+@keyframes tiles-turn-in {
+  /* Hidden until its turn starts, or it would show edge-on as a hairline. */
+  from { transform: translateZ(28px) rotateY(-90deg); opacity: 0; }
+  1% { opacity: 1; }
+  60% { transform: translateZ(10px) rotateY(12deg); }
+  to { transform: none; }
+}
+@keyframes tiles-turn-out { to { transform: translateZ(28px) rotateY(90deg); } }
+@keyframes tiles-shade { from { opacity: .45; } 60%, to { opacity: 1; } }
+
+/* The winner's tiles turn right over in a wave. */
+[data-style=tiles] .cheer svg { animation: tiles-cheer 1s calc(var(--wave) * 70ms) ease-in-out both; }
+@keyframes tiles-cheer { 50% { transform: translateZ(28px) rotateY(180deg); } to { transform: rotateY(360deg); } }
+
+/* ---- Panels ---- */
+[data-style=tiles] .score { box-shadow: 0 5px 0 #2b0b14; }
+[data-style=tiles] .score svg { border-radius: 4px; box-shadow: 0 0 0 2px #fbf3e4, 0 3px 5px 2px #0006; }
