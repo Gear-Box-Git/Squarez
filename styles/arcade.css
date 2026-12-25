@@ -1,0 +1,9 @@
+[data-style=arcade] {
+  --p1: #2f7fe6; --p2: #ffc02e;
+  --page: #121216; --ink: #f4f4f0; --card: #25252d; --frame: #34343f; --hole: #1b1b21; --hole-hover: #3c3c49;
+  --gap: 3%; --round: 0%; --card-round: 0px;
+  --display: "Pixelify Sans"; --in: blip-in; --out: blip-out; --time: .45s; --ease: steps(5);
+  --scene: repeating-linear-gradient(0deg, #ffffff09 0 2px, #0000 2px 5px);
+}
+@keyframes blip-in { from { transform: scale(0, 1.6); } 50% { transform: scale(1.4, .4); } to { transform: none; } }
+@keyframes blip-out { to { transform: scale(1.5, 0); } }

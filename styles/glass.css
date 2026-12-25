@@ -1,0 +1,8 @@
+[data-style=glass] {
+  --p1: #1f5fd0; --p2: #ffb02e;
+  --page: #33283d; --ink: #f8eedd; --card: #46384f; --frame: #17131c; --hole: #6d6277; --hole-hover: #978ba2;
+  --gap: 6%; --round: 2%; --card-round: 10px;
+  --display: "Grenze Gotisch"; --in: glint-in; --out: fade-out; --time: .65s; --ease: ease-out;
+  --scene: radial-gradient(60% 50% at 20% 0, #4f8dff44, #0000), radial-gradient(60% 50% at 85% 100%, #ffb02e3d, #0000);
+}
+@keyframes glint-in { from { transform: scale(.2) rotate(135deg); opacity: 0; } 60% { transform: scale(1.12) rotate(0); opacity: 1; } to { transform: none; } }

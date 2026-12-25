@@ -1,0 +1,9 @@
+[data-style=tiles] {
+  --p1: #1c4fae; --p2: #f0a01c;
+  --page: #6b2233; --ink: #fff3e6; --card: #83303f; --frame: #f2ece2; --hole: #fffdf8; --hole-hover: #e9eef5;
+  --gap: 2%; --round: 3%; --card-round: 4px;
+  --display: "Limelight"; --in: flip-in; --out: flip-out; --time: .6s; --ease: ease-in-out;
+  --scene: repeating-conic-gradient(#ffffff0b 0 25%, #0000 0 50%) 0 0 / 96px 96px;
+}
+@keyframes flip-in { from { transform: rotateY(-90deg); } 70% { transform: rotateY(14deg); } to { transform: none; } }
+@keyframes flip-out { to { transform: rotateY(90deg); } }

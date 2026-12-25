@@ -1,0 +1,7 @@
+{
+  "name": "squarez",
+  "version": "1.0.0",
+  "description": "A two-player hotseat game of claiming squares and stealing 2x2 blocks",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

@@ -1,0 +1,12 @@
+[data-style=critters] {
+  --p1: #1766d1; --p2: #f79a1e;
+  --page: #b9e6ee; --ink: #10304a; --card: #fff; --frame: #fff; --hole: #dff3f3; --hole-hover: #fff;
+  --gap: 5%; --round: 22%; --card-round: 20px;
+  --display: "Baloo 2"; --in: hop-in; --out: shrink-out; --time: .55s; --ease: ease-out;
+  --scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 150Q300 60 620 170T1200 90V300H0Z' fill='%23ffe2a6'/%3E%3Cpath d='M500 300Q760 130 1200 190V300Z' fill='%23fbc96b'/%3E%3Cpath d='M0 190q50-30 100 0t100 0 100 0 100 0 100 20 100 60 60 30H0Z' fill='%235fb4e6'/%3E%3Cpath d='M0 240q50-25 100 0t100 0 100 0 100 20 60 40H0Z' fill='%232f86d6'/%3E%3C/svg%3E") bottom / 100% 42vh no-repeat;
+}
+@keyframes hop-in {
+  0% { transform: translateY(-70%) scale(.7, 1.1); opacity: 0; } 45% { transform: translateY(0) scale(1.18, .78); opacity: 1; }
+  70% { transform: translateY(-10%) scale(.94, 1.08); } 100% { transform: none; }
+}
+@keyframes shrink-out { to { transform: scale(0) rotate(40deg); } }

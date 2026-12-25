@@ -1,0 +1,8 @@
+[data-style=print] {
+  --p1: #1d45b8; --p2: #ff8f1f;
+  --page: #ffc3d3; --ink: #1a1a2e; --card: #fff; --frame: #fff; --hole: #f1eef0; --hole-hover: #ffe3eb;
+  --gap: 1%; --round: 0%; --card-round: 0px;
+  --display: "Dela Gothic One"; --in: stamp-in; --out: fade-out; --time: .38s; --ease: cubic-bezier(.3,1.4,.5,1);
+  --scene: radial-gradient(circle, #ff7fa2 22%, #0000 24%) 0 0 / 18px 18px;
+}
+@keyframes stamp-in { from { transform: scale(1.9) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }

@@ -1,0 +1,10 @@
+[data-style=stitch] {
+  --p1: #2e5fb3; --p2: #f2a93b;
+  --page: #2c5a5e; --ink: #fbf4e4; --card: #3a6d71; --frame: #e8dcc2; --hole: #0000; --hole-hover: #fff8;
+  --gap: 0%; --round: 0%; --card-round: 14px;
+  --display: "Mali"; --in: sew-in; --out: fade-out; --time: .7s; --ease: steps(12);
+  --weave: repeating-linear-gradient(0deg, #a8936933 0 1px, #0000 1px 5px), repeating-linear-gradient(90deg, #a8936933 0 1px, #0000 1px 5px);
+  --scene: repeating-linear-gradient(45deg, #ffffff0a 0 2px, #0000 2px 7px);
+}
+[data-style=stitch] .cell::before { box-shadow: inset 0 0 0 1px #a8936977; }
+@keyframes sew-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }

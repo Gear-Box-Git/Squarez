@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" data-style="critters">
+<head>
+<meta charset="utf-8">
+<title>Squarez board game</title>
+<meta name="claude:search" content="Squarez is a two-player hotseat board game played on one screen. Players take turns to colour a square, and filling the last gap in a 2x2 block takes all four squares. It has blue and orange tiles that are safe for colour-blind players, six graphic styles, animations, live totals and grids from 3x3 to 12x12. Similar to dots and boxes or a territory game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@800&family=Dela+Gothic+One&family=Grenze+Gotisch:wght@700&family=Limelight&family=Mali:wght@700&family=Pixelify+Sans:wght@700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles/critters.css">
+<link rel="stylesheet" href="styles/tiles.css">
+<link rel="stylesheet" href="styles/print.css">
+<link rel="stylesheet" href="styles/stitch.css">
+<link rel="stylesheet" href="styles/glass.css">
+<link rel="stylesheet" href="styles/arcade.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Squarez</h1>
+    <div class="tools">
+      <button id="undo" type="button">Undo</button>
+      <button id="setup-open" type="button">New game</button>
+    </div>
+  </header>
+
+  <section class="scores" aria-label="Squares coloured">
+    <div class="score" id="score-1"><svg aria-hidden="true"><use/></svg><h2></h2><output>0</output><p>Your turn</p></div>
+    <div class="score" id="score-2"><svg aria-hidden="true"><use/></svg><h2></h2><output>0</output><p>Your turn</p></div>
+    <div class="tug" aria-hidden="true"><i></i><b></b><i></i></div>
+  </section>
+
+  <div class="news">
+    <p id="status" role="status"></p>
+    <button id="again" type="button" hidden>Play again</button>
+  </div>
+
+  <div class="table">
+    <div class="board-wrap">
+      <div id="board" role="group" aria-label="Board. Use the arrow keys to move and Enter to colour a square."></div>
+      <div id="fx" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <section class="styles">
+    <h2 id="styles-label">Style</h2>
+    <div id="styles" role="group" aria-labelledby="styles-label"></div>
+  </section>
+</main>
+
+<dialog id="setup" aria-labelledby="setup-title">
+  <form id="setup-form">
+    <h2 id="setup-title">New game</h2>
+    <fieldset>
+      <legend>Grid</legend>
+      <div class="presets" id="presets"></div>
+      <div class="pair">
+        <label>Squares across<select id="cols"></select></label>
+        <label>Squares down<select id="rows"></select></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Players</legend>
+      <div class="pair">
+        <label>Blue player<input id="name-1" maxlength="14" autocomplete="off" placeholder="Blue"></label>
+        <label>Orange player<input id="name-2" maxlength="14" autocomplete="off" placeholder="Orange"></label>
+      </div>
+      <label>Who goes first<select id="first"><option value="1">Blue</option><option value="2">Orange</option></select></label>
+    </fieldset>
+    <p>Take turns to colour a square. Fill the last gap in a 2×2 block and all four squares become yours, even ones already taken. Most squares when the board is full wins.</p>
+    <div class="pair">
+      <button id="setup-close" type="button">Cancel</button>
+      <button id="start" type="submit">Start game</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="game.js"></script>
+<script>globalThis.SquarezStyles = {};</script>
+<script src="styles/critters.js"></script>
+<script src="styles/tiles.js"></script>
+<script src="styles/print.js"></script>
+<script src="styles/stitch.js"></script>
+<script src="styles/glass.js"></script>
+<script src="styles/arcade.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
