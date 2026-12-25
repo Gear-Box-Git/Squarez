@@ -9,6 +9,10 @@
   let names = { 1: '', 2: '' };
   let game = G.newGame();
   let cells = [];
+  let seat = 0; // which player is at this screen in a network game; 0 means both
+  let round = ''; // which network game is on the board
+  let notice = ''; // replaces the status, such as when a connection drops
+  let frozen = false; // a network game that has ended
   let finaleTimer = 0; // set between the last move and the celebration
 
   const nameOf = p => names[p] || COLOURS[p];
@@ -16,6 +20,7 @@
 
   // ---- Saving, so a refresh doesn't lose the game ----
   function save() {
+    if (seat) return; // keep the game these two were playing on one screen
     const { cols, rows, first, moves } = game;
     try { localStorage.setItem(KEY, JSON.stringify({ names, cols, rows, first, moves })); } catch {}
   }
@@ -91,7 +96,7 @@
       box.classList.toggle('on', result === null ? game.turn === p : result === p);
       box.querySelector('h2').textContent = nameOf(p);
       box.querySelector('h2').classList.toggle('long', nameOf(p).length > 8);
-      box.querySelector('p').textContent = result === null ? 'Your turn' : 'Winner';
+      box.querySelector('p').textContent = result !== null ? 'Winner' : seat && seat !== p ? 'Their turn' : 'Your turn';
       const out = box.querySelector('output');
       if (before && Number(out.value) !== t[p] && !calm.matches) {
         out.animate([{ transform: 'none' }, { transform: 'translateY(-8px) scale(1.12)' }, { transform: 'none' }], 350);
@@ -103,7 +108,8 @@
     bars[1].style.flexBasis = `${100 * t[2] / game.cells.length}%`;
 
     root.style.setProperty('--turn', result === 0 ? 'var(--ink)' : `var(--p${result ?? game.turn})`);
-    const news = describe(result, t);
+    $('board').classList.toggle('waiting', !!seat && (frozen || game.turn !== seat));
+    const news = notice ? [notice] : describe(result, t);
     if ($('status').dataset.news !== news.join()) {
       $('status').dataset.news = news.join();
       const next = document.createElement('span');
@@ -111,8 +117,8 @@
       next.textContent = news[1] ?? '';
       $('status').replaceChildren(news[0], ' ', next);
     }
-    $('status').classList.toggle('won', result !== null);
-    $('again').hidden = result === null;
+    $('status').classList.toggle('won', result !== null && !notice);
+    $('again').hidden = result === null || frozen;
     $('undo').disabled = !game.moves.length;
   }
 
@@ -212,6 +218,10 @@
   }
 
   function choose(index) {
+    if (seat) {
+      if (!frozen && game.turn === seat && game.cells[index] === 0) table.onPlay(index, game.moves.length);
+      return;
+    }
     const next = G.play(game, index);
     if (next === game) return;
     changeTo(next, true);
@@ -257,6 +267,10 @@
   });
   // A rematch keeps the grid and gives the other player the first turn.
   $('again').addEventListener('click', () => {
+    if (seat) {
+      table.onAgain();
+      return;
+    }
     start({ cols: game.cols, rows: game.rows, first: 3 - game.first });
     focusCell(0);
   });
@@ -283,6 +297,7 @@
     $('cols').value = game.cols;
     $('rows').value = game.rows;
     $('first').value = game.first;
+    $('setup-names').hidden = !!seat;
     for (const p of [1, 2]) $(`name-${p}`).value = names[p];
     markPreset();
     $('setup').showModal();
@@ -297,10 +312,69 @@
   });
   $('start').addEventListener('click', startFromSetup);
   function startFromSetup() {
-    for (const p of [1, 2]) names[p] = $(`name-${p}`).value.trim();
+    const options = { cols: Number($('cols').value), rows: Number($('rows').value), first: Number($('first').value) };
     $('setup').close();
-    start({ cols: Number($('cols').value), rows: Number($('rows').value), first: Number($('first').value) });
+    if (seat) {
+      table.onRestart(options);
+      return;
+    }
+    for (const p of [1, 2]) names[p] = $(`name-${p}`).value.trim();
+    start(options);
   }
+
+  // ---- Network games ----
+  // lan.js puts the host's game on the board through these, and fills in onPlay,
+  // onAgain and onRestart to send this player's choices back.
+  const table = globalThis.SquarezTable = {
+    size: () => ({ cols: game.cols, rows: game.rows }),
+
+    online(state) {
+      const next = G.replay(state);
+      const id = `${state.room} ${state.round}`;
+      const oneMore = id === round && state.moves.length === game.moves.length + 1;
+      const same = id === round && state.moves.length === game.moves.length;
+      seat = state.seat;
+      round = id;
+      frozen = false;
+      names = { 1: state.names[0], 2: state.names[1] };
+      $('undo').hidden = true;
+      if (oneMore) {
+        changeTo(next, true);
+        celebrateMove();
+      } else if (same) {
+        render();
+      } else {
+        cancelFinale();
+        game = next;
+        buildBoard();
+        render();
+      }
+    },
+
+    notice(text) {
+      notice = text;
+      render();
+    },
+
+    freeze() {
+      frozen = true;
+      render();
+    },
+
+    // Back to the game that was on this screen before.
+    offline() {
+      cancelFinale();
+      seat = 0;
+      round = notice = '';
+      frozen = false;
+      names = { 1: '', 2: '' };
+      game = G.newGame();
+      load();
+      $('undo').hidden = false;
+      buildBoard();
+      render();
+    },
+  };
 
   load();
   buildBoard();

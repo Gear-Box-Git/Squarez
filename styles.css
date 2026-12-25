@@ -1,5 +1,9 @@
 /* Layout and behaviour. The look is in tiles.css: the page, the board, the player
    colours, and how a tile arrives (--in) and is taken away (--out). */
+@font-face { font-family: "Atkinson Hyperlegible"; font-display: swap; src: url(fonts/atkinson-regular.woff2); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-display: swap; src: url(fonts/atkinson-bold.woff2); }
+@font-face { font-family: "Limelight"; font-display: swap; src: url(fonts/limelight.woff2); }
+
 * { box-sizing: border-box; min-width: 0; }
 /* The body, not the page, cuts off flying confetti, so it can't add scrollbars. */
 html { overflow: hidden auto; }
@@ -21,8 +25,8 @@ select, input { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; wid
 button { cursor: pointer; }
 button:hover { background: color-mix(in srgb, var(--card), var(--ink) 14%); }
 button:disabled { opacity: .45; cursor: default; }
-#again, #start { background: var(--ink); color: var(--page); }
-#again:hover, #start:hover { background: color-mix(in srgb, var(--ink), var(--page) 18%); }
+#again, #start, #lan-host, #lan-join { background: var(--ink); color: var(--page); }
+:is(#again, #start, #lan-host, #lan-join):hover { background: color-mix(in srgb, var(--ink), var(--page) 18%); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 main {
@@ -30,7 +34,7 @@ main {
   grid-template: "head" "scores" "news" "table" / minmax(0, 1fr);
 }
 header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.tools { display: flex; gap: 8px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 480px) { .tools button { padding-inline: 10px; font-size: 15px; } }
 
 .scores { grid-area: scores; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 12px; }
@@ -80,7 +84,10 @@ header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; j
 .cell.taken { cursor: default; }
 .cell:focus-visible { z-index: 3; outline: 4px solid #000; outline-offset: -1px; box-shadow: 0 0 0 6px #fff; }
 .cell .ghost { opacity: 0; }
-@media (hover: hover) { .cell:not(.taken):hover .ghost { opacity: .4; } }
+/* The other player's turn in a network game. */
+.waiting .cell { cursor: default; }
+.waiting .cell:not(.taken):hover::before { background: var(--hole); }
+@media (hover: hover) { #board:not(.waiting) .cell:not(.taken):hover .ghost { opacity: .4; } }
 
 /* Most recent move: the clicked square is shaded with a ring, and the rest of any
    block it completed is shaded more lightly. Keep both light: darkening orange
@@ -108,7 +115,15 @@ header { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; j
 .gain { padding: 0 10px; border-radius: 99px; background: #000; color: #fff; font: 700 24px/1.4 var(--display), sans-serif; white-space: nowrap; }
 
 dialog { width: min(460px, calc(100vw - 32px)); padding: 22px; color: var(--ink); background: var(--page); border: 3px solid var(--ink); border-radius: var(--card-round); }
-#setup-form .actions { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 10px 22px 22px; background: var(--page); }
+/* The network dialog */
+.part { display: grid; gap: 16px; }
+.with-button { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+#lan-games { display: grid; gap: 8px; }
+#lan-games button { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; text-align: start; overflow-wrap: anywhere; }
+#lan-address { padding: 10px; background: var(--card); border-radius: var(--card-round); font-size: 24px; font-weight: 700; text-align: center; overflow-wrap: anywhere; user-select: all; }
+#lan-problem { font-weight: 700; }
+#lan-problem:empty { display: none; }
+.actions { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 10px 22px 22px; background: var(--page); }
 dialog::backdrop { background: #000a; }
 form { display: grid; gap: 16px; }
 form h2 { font-size: 30px; line-height: 1.1; }
