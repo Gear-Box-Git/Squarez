@@ -1,0 +1,22 @@
+# Builds Squarez.exe on real Windows and checks that it starts, opens its window,
+# hosts a game that a search can find, and quits when the window is closed.
+name: Windows
+on: [push]
+permissions:
+  contents: read
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: node --test
+      - run: go test ./...
+      - run: sh desktop/build.sh
+        shell: bash
+      - run: desktop/smoke.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with: { name: Squarez, path: dist/Squarez.exe }
