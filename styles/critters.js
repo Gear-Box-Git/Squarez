@@ -1,18 +1,43 @@
+// Critters: a whale at sea (player 1) and a fox in the desert (player 2).
+// Both are drawn big with a thick outline so they still read at phone size: the
+// whale is one round shape with a spout and a tail, the fox a wedge with two
+// tall ears.
 {
-  const bg = p => `<rect width="100" height="100" fill="var(--p${p})"/>`;
-  const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#1b1b2b"/><circle cx="${x + 2}" cy="${y - 2}" r="1.9" fill="#fff"/>`;
+  const background = player => `<rect width="100" height="100" fill="var(--p${player})"/>`;
+
+  // The board sets --critters-blink on a few squares at a time (see critters.css).
+  const eyes = (y, ...xs) => `<g style="transform-box:fill-box;transform-origin:center;animation:var(--critters-blink,none)">${
+    xs.map(x => `<ellipse cx="${x}" cy="${y}" rx="5.8" ry="6.8" fill="#16203a"/><circle cx="${x + 1.8}" cy="${y - 2.6}" r="2.3" fill="#fff"/>`).join('')}</g>`;
+
+  const SEA_LINE = '#0a2c6e';
+  const FUR_LINE = '#5b1f08';
+
+  const whale = `
+    <path d="M39 25C39 14 34 9 25 10M39 25C39 14 45 8 54 11" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M10 59C10 41 24 29 42 29C59 29 68 38 73 51C78 50 80 45 79 38C70 38 65 32 65 22C73 21 80 24 83 30C86 23 91 20 98 20C99 30 95 37 88 39C92 66 80 91 48 91C24 91 10 78 10 59Z"
+      fill="#79bdfb" stroke="${SEA_LINE}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M13.5 68C27 76 53 77 70 68C66 82 56 89 45 89C28 89 16 81 13.5 68Z" fill="#fff"/>
+    <path d="M22 79Q42 85 61 79" fill="none" stroke="#b9d8f3" stroke-width="3" stroke-linecap="round"/>
+    <path d="M15 63H19M57 63H63" stroke="#ff9fb4" stroke-width="5" stroke-linecap="round"/>
+    <path d="M31 38Q38 34 47 36" fill="none" stroke="#c4e4ff" stroke-width="5" stroke-linecap="round"/>
+    ${eyes(52, 25, 51)}
+    <path d="M32.5 58Q38 65 43.5 58" fill="none" stroke="#16203a" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M0 86Q8 79 17 86T34 86T50 86T67 86T84 86T101 86V100H0Z" fill="#0d3f94"/>
+    <path d="M0 86Q8 79 17 86T34 86T50 86T67 86T84 86T101 86" fill="none" stroke="#bfe2ff" stroke-width="3"/>`;
+
+  const fox = `
+    <path d="M0 83Q26 70 52 80T100 76V100H0Z" fill="#ffc65c"/>
+    <path d="M16 9C29 11 38 19 42 29H58C62 19 71 11 84 9C90 25 90 38 86 50C86 70 68 84 50 93C32 84 14 70 14 50C10 38 10 25 16 9Z"
+      fill="#ee6412" stroke="${FUR_LINE}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M22 18C29 21 33 26 35 32C29 35 25 39 22 44C19 35 19 26 22 18ZM78 18C71 21 67 26 65 32C71 35 75 39 78 44C81 35 81 26 78 18Z" fill="${FUR_LINE}"/>
+    <path d="M16.5 54C31 50 42 57 47 68H53C58 57 69 50 83.5 54C81 70 66 82 50 90C34 82 19 70 16.5 54Z" fill="#fff6e6"/>
+    <path d="M50 32V44" stroke="#ffab4d" stroke-width="7" stroke-linecap="round"/>
+    ${eyes(54, 33, 67)}
+    <path d="M42 71Q50 67 58 71Q56 79 50 81Q44 79 42 71Z" fill="#16203a"/>`;
 
   SquarezStyles.critters = {
-  name: 'Critters',
-  1: `${bg(1)}<path d="M0 78q12-9 25 0t25 0 25 0 25 0v22H0z" fill="#0d3f94"/>
-    <path d="M44 27q-1-11-10-12M46 27q1-11 10-12" fill="none" stroke="#d8f0ff" stroke-width="5" stroke-linecap="round"/>
-    <path d="M14 58c0-18 14-28 32-28 17 0 25 10 28 22 6-1 8-6 7-13-6 0-10-3-11-9 7-1 12 1 14 5 3-5 7-7 12-6 0 8-3 12-8 13 1 24-10 42-40 42-22 0-34-9-34-26z" fill="#a9d8ff"/>
-    <path d="M15 63c10 7 38 9 60 2-5 12-15 19-31 19-18 0-28-8-29-21z" fill="#fff"/>
-    ${eye(31, 53)}${eye(53, 53)}<path d="M38 60q4 5 8 0" fill="none" stroke="#1b1b2b" stroke-width="3" stroke-linecap="round"/>`,
-  2: `${bg(2)}<path d="M0 84q30-14 58-4t42-4v24H0z" fill="#ffd27a"/>
-    <path d="M17 14q17 3 26 17h14q9-14 26-17 5 22-1 36 0 22-32 38-32-16-32-38-6-14-1-36z" fill="#b63f0c"/>
-    <path d="M23 22q9 4 13 11-7 4-11 11-4-10-2-22zM77 22q-9 4-13 11 7 4 11 11 4-10 2-22z" fill="#4a1a0a"/>
-    <path d="M18 50q17-3 27 12l5 8 5-8q10-15 27-12 0 22-32 38-32-16-32-38z" fill="#fff4e0"/>
-    ${eye(35, 51)}${eye(65, 51)}<path d="M43 72h14l-7 9z" fill="#1b1b2b"/>`,
+    name: 'Critters',
+    1: background(1) + whale,
+    2: background(2) + fox,
   };
 }
