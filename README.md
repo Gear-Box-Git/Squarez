@@ -12,7 +12,7 @@ The grid is 8×8 by default. **New game** offers any size from 3×3 to 12×12, p
 
 ## Styles
 
-There are six graphic styles: Critters, Tiles, Print, Stitch, Glass and Arcade. In all of them the players are blue and orange with different drawings, so the game never relies on colour alone.
+There are six graphic styles: Tiles (the one it opens with), Critters, Print, Stitch, Glass and Arcade. In all of them the players are blue and orange with different drawings, so the game never relies on colour alone.
 
 ## Code
 

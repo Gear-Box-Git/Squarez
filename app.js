@@ -7,7 +7,8 @@
   const COLOURS = { 1: 'Blue', 2: 'Orange' };
   const KEY = 'squarez';
 
-  let style = 'critters';
+  let style = 'tiles';
+  let pickedStyle; // only set once someone chooses, so the default can change
   let names = { 1: '', 2: '' };
   let game = G.newGame();
   let cells = [];
@@ -19,14 +20,14 @@
   // ---- Saving, so a refresh doesn't lose the game ----
   function save() {
     const { cols, rows, first, moves } = game;
-    try { localStorage.setItem(KEY, JSON.stringify({ style, names, cols, rows, first, moves })); } catch {}
+    try { localStorage.setItem(KEY, JSON.stringify({ pickedStyle, names, cols, rows, first, moves })); } catch {}
   }
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (!s) return;
       game = G.replay(s);
-      if (Object.hasOwn(STYLES, s.style)) style = s.style;
+      if (Object.hasOwn(STYLES, s.pickedStyle)) style = pickedStyle = s.pickedStyle;
       for (const p of [1, 2]) names[p] = String(s.names?.[p] ?? '').slice(0, 14);
     } catch {}
   }
@@ -324,7 +325,7 @@
     }
     b.append(pair, name);
     b.dataset.style = id;
-    b.addEventListener('click', () => { setStyle(id); $('fx').replaceChildren(); render(); save(); });
+    b.addEventListener('click', () => { pickedStyle = id; setStyle(id); $('fx').replaceChildren(); render(); save(); });
     $('styles').append(b);
   }
 
