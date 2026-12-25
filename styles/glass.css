@@ -1,8 +1,115 @@
+/* A leaded window in a dim stone hall, lit from behind. */
 [data-style=glass] {
-  --p1: #1f5fd0; --p2: #ffb02e;
-  --page: #33283d; --ink: #f8eedd; --card: #46384f; --frame: #17131c; --hole: #6d6277; --hole-hover: #978ba2;
-  --gap: 6%; --round: 2%; --card-round: 10px;
-  --display: "Grenze Gotisch"; --in: glint-in; --out: fade-out; --time: .65s; --ease: ease-out;
-  --scene: radial-gradient(60% 50% at 20% 0, #4f8dff44, #0000), radial-gradient(60% 50% at 85% 100%, #ffb02e3d, #0000);
+  --p1: #2b6fe8; --p2: #ffb02e;
+  --page: #201c25; --ink: #f8eedd; --card: #352b40; --frame: #120e18; --hole: #6a5f7c; --hole-hover: #a99dbd;
+  --gap: 5%; --round: 2%; --card-round: 10px;
+  --display: "Grenze Gotisch"; --in: glass-set; --out: glass-drop; --time: .6s; --ease: cubic-bezier(.3, .7, .3, 1);
+  --scene: linear-gradient(#201c25, #201c25);
 }
-@keyframes glint-in { from { transform: scale(.2) rotate(135deg); opacity: 0; } 60% { transform: scale(1.12) rotate(0); opacity: 1; } to { transform: none; } }
+
+/* The hall: rough stone courses with coloured light falling across them. It is a
+   fixed layer of its own, so scrolling never repaints it. */
+[data-style=glass] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; will-change: transform;
+  background:
+    linear-gradient(112deg, #0000 14%, #7fb2ff1c 21% 27%, #0000 35%, #ffc45a1a 43% 49%, #0000 58%),
+    radial-gradient(60% 50% at 8% 0, #3f7dff30, #0000),
+    radial-gradient(60% 55% at 100% 100%, #ff9d2440, #0000),
+    radial-gradient(120% 100% at 50% 40%, #0000 30%, #08060cc0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='220'%3E%3Cpath fill='%23373239' d='M0 0h420v220H0z'/%3E%3Cpath fill='%233c373e' d='M0 0h190v110H0zM300 110h120v110H300z'/%3E%3Cpath fill='%23332e36' d='M90 110h210v110H90z'/%3E%3Cg fill='none' stroke-width='2'%3E%3Cpath stroke='%23262129' d='M0 109h420M0 219h420M189 0v109M419 0v109M89 110v109M299 110v109'/%3E%3Cpath stroke='%23453f47' d='M0 1h420M0 111h420M191 2v106M1 2v106M91 112v106M301 112v106'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23413b43' stroke-width='1.5' d='M24 34l16-6M66 78l22 4M130 24l12 5M228 62l20-7M340 30l14 4M372 82l18-6M26 160l18 5M128 186l22-6M206 142l12 4M334 170l20-5M386 198l12 3'/%3E%3C/svg%3E");
+}
+
+/* Gothic letters are kept for large text; small text is plain. */
+[data-style=glass] button, [data-style=glass] .score h2, [data-style=glass] .styles h2 {
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif; font-weight: 700;
+}
+[data-style=glass] h1 { text-shadow: 0 2px 0 #120e18, 0 0 28px #ffb02e66; }
+[data-style=glass] .tools button { padding-inline: 11px; border-color: #b7a7c4; box-shadow: inset 0 1px 0 #fff3, 0 3px 0 #120e18; }
+[data-style=glass] :is(#again, #start) { background: #ffc55c; border-color: #ffe2a6; color: #211b2b; }
+[data-style=glass] :is(#again, #start):hover { background: #ffd789; }
+
+[data-style=glass] .score {
+  background: linear-gradient(160deg, #43374f, #2b2235);
+  box-shadow: inset 0 0 0 1px #ffffff1f, 0 4px 0 #120e18;
+}
+[data-style=glass] #score-1.on { border-color: #7db4ff; }
+[data-style=glass] #score-2.on { border-color: var(--p2); }
+[data-style=glass] #score-1 svg { box-shadow: 0 0 0 2px #120e18, 0 0 20px #3f86ff99; }
+[data-style=glass] #score-2 svg { box-shadow: 0 0 0 2px #120e18, 0 0 20px #ffb02e80; }
+[data-style=glass] .tug { background: #120e18; box-shadow: 0 0 0 2px #120e18; }
+[data-style=glass] .tug i { background-image: linear-gradient(#fff7, #fff0 45%, #0003); }
+
+/* The housing: a lead border inside the turn colour, then a stone moulding, with
+   the window's light spilling on to the wall. The shadows are on layers of their
+   own, because redrawing them with every frame of a move makes a full board
+   stutter. Fading the outline would do the same. */
+[data-style=glass] .board-wrap {
+  background: linear-gradient(135deg, #3d3547, #1a1521 30% 70%, #342c3d); box-shadow: none; transition: none;
+}
+[data-style=glass] .board-wrap::before, [data-style=glass] .board-wrap::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; will-change: transform;
+}
+[data-style=glass] .board-wrap::before {
+  z-index: -1;
+  box-shadow:
+    0 0 0 6px #120e18, 0 0 0 10px #75687f, 0 0 0 12px #120e18,
+    0 0 48px 12px color-mix(in srgb, var(--turn, #0000) 50%, #0000);
+}
+[data-style=glass] .board-wrap::after {
+  box-shadow: inset 0 0 0 1px #8d82a0, inset 0 0 0 4px #1d1825, inset 0 0 0 5px #554a62;
+}
+/* Leading between the panes: a sheen down each strip and solder where they cross. */
+[data-style=glass] #board {
+  background:
+    radial-gradient(circle at 0 0, #8a7f99 3%, #0000 9%), radial-gradient(circle at 100% 0, #8a7f99 3%, #0000 9%),
+    radial-gradient(circle at 0 100%, #8a7f99 3%, #0000 9%), radial-gradient(circle at 100% 100%, #8a7f99 3%, #0000 9%),
+    linear-gradient(90deg, #655a73 1.5%, #0000 3% 97%, #655a73 98.5%),
+    linear-gradient(#655a73 1.5%, #0000 3% 97%, #655a73 98.5%), #120e18;
+  background-size: calc(100% / var(--cols)) calc(100% / var(--rows));
+}
+
+/* Empty panes are smoky glass with faint light behind, which dims across the
+   window from the top left. */
+[data-style=glass] .cell {
+  --smoke: color-mix(in srgb, #70677f, #3d364a calc(100% * var(--wave) / (var(--cols) + var(--rows))));
+  --hole: linear-gradient(var(--streaks, 118deg), #0000 30%, #ffffff17 31% 44%, #0000 45% 52%, #ffffff0f 53% 58%, #0000 59%),
+    radial-gradient(circle at 42% 38%, #d9cfe83d, #0000 62%, #0b071048), var(--smoke);
+  --hole-hover: radial-gradient(circle at 45% 42%, #fff4d6b0, #fff4d620 75%), #8d81a0;
+}
+/* Pane by pane changes of tint, streaks and of which way the glass was set. */
+[data-style=glass] .cell:nth-child(5n + 2) { --streaks: 64deg; --glass-1a: #67b6ff; --glass-1b: #3295f5; --glass-2a: #ffcf52; --glass-2b: #ffb52b; }
+[data-style=glass] .cell:nth-child(7n + 3) { --streaks: 152deg; --glass-1a: #6c98ff; --glass-1c: #2f55d8; --glass-2a: #ffb52e; --glass-2c: #f0830c; }
+[data-style=glass] .cell:nth-child(11n + 5) { --streaks: 298deg; --glass-1b: #2f74ee; --glass-1c: #1a62cc; --glass-2b: #ffc13c; --glass-2c: #ffa324; }
+[data-style=glass] .cell use { transform-origin: 50% 50%; }
+[data-style=glass] .cell:nth-child(7n + 2) use { transform: rotate(90deg); }
+[data-style=glass] .cell:nth-child(7n + 5) use { transform: rotate(180deg); }
+[data-style=glass] .cell:nth-child(7n + 7) use { transform: rotate(270deg); }
+
+/* A new pane is pressed into the lead with bright light behind it, and its colour
+   then soaks in. A pane being taken is knocked loose and falls away. */
+[data-style=glass] .cell:is(.last, .took):not(:focus-visible) { z-index: 1; }
+[data-style=glass] .cell .arrive use { animation: glass-soak var(--time) var(--delay, 0s) ease-out both; }
+[data-style=glass] .cell .leave + .arrive use { animation-delay: calc(var(--delay, 0s) + var(--time) * .5); }
+/* The last-move shading waits until the colour is in. */
+[data-style=glass] .cell:is(.last, .took)::after { animation-delay: calc(var(--delay, 0s) + .75s); }
+@keyframes glass-set {
+  from { transform: scale(1.4) rotate(-7deg); opacity: 0; background-color: #fffbe8; }
+  35% { opacity: 1; background-color: #fffbe8; }
+  55% { transform: scale(.94); }
+  80% { transform: scale(1.03); background-color: #fffbe8; }
+  to { transform: none; background-color: #fffbe800; }
+}
+@keyframes glass-soak { from, 30% { opacity: .25; } 80%, to { opacity: 1; } }
+@keyframes glass-drop {
+  25% { transform: scale(1.06) rotate(-4deg); opacity: 1; }
+  to { transform: translateY(35%) scale(.72) rotate(16deg); opacity: 0; }
+}
+
+/* Splinters of coloured glass. */
+[data-style=glass] .bit {
+  width: 15px; height: 8px; border-radius: 1px 7px 1px 3px !important;
+  box-shadow: inset 0 3px 0 #fff8, 0 0 0 1px #120e18;
+}
+[data-style=glass] .ring { border-color: #fff4cf; border-radius: 6px; }
+
+[data-style=glass] dialog { background: linear-gradient(160deg, #3a2f46, #211b2b 60%); border-color: #b7a7c4; box-shadow: 0 0 0 4px #120e18, 0 0 80px #3f7dff55; }
