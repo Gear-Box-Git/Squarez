@@ -78,7 +78,7 @@
 [data-style=critters] .score svg { border-radius: 24%; }
 [data-style=critters] .score.on svg { animation: critters-bob 2.4s ease-in-out infinite; }
 [data-style=critters] .tug { box-shadow: 0 0 0 3px var(--card); }
-[data-style=critters] .news { align-self: center; min-height: 68px; padding: 6px 16px; background: var(--card); border-radius: 18px; }
+[data-style=critters] .news { align-self: center; padding: 6px 16px; background: var(--card); border-radius: 18px; }
 [data-style=critters] .styles h2 { place-self: end start; padding: 1px 14px; background: var(--card); border-radius: 99px; }
 @keyframes critters-bob { 50% { transform: translateY(-3px) rotate(-3deg); } }
 

@@ -6,7 +6,8 @@
 <meta name="claude:search" content="Squarez is a two-player hotseat board game played on one screen. Players take turns to colour a square, and filling the last gap in a 2x2 block takes all four squares. It has blue and orange tiles that are safe for colour-blind players, six graphic styles, animations, live totals and grids from 3x3 to 12x12. Similar to dots and boxes or a territory game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@800&family=Dela+Gothic+One&family=Grenze+Gotisch:wght@700&family=Limelight&family=Mali:wght@700&family=Pixelify+Sans:wght@700&display=swap">
+<!-- Loaded without blocking, so a slow font server can't hold up the game. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@800&family=Dela+Gothic+One&family=Grenze+Gotisch:wght@700&family=Limelight&family=Mali:wght@700&family=Pixelify+Sans:wght@700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="styles/critters.css">
 <link rel="stylesheet" href="styles/tiles.css">
@@ -26,8 +27,8 @@
   </header>
 
   <section class="scores" aria-label="Squares coloured">
-    <div class="score" id="score-1"><svg aria-hidden="true"><use/></svg><h2></h2><output>0</output><p>Your turn</p></div>
-    <div class="score" id="score-2"><svg aria-hidden="true"><use/></svg><h2></h2><output>0</output><p>Your turn</p></div>
+    <div class="score" id="score-1"><svg aria-hidden="true"><use/></svg><h2></h2><output aria-live="off">0</output><p>Your turn</p></div>
+    <div class="score" id="score-2"><svg aria-hidden="true"><use/></svg><h2></h2><output aria-live="off">0</output><p>Your turn</p></div>
     <div class="tug" aria-hidden="true"><i></i><b></b><i></i></div>
   </section>
 
@@ -69,9 +70,9 @@
       <label>Who goes first<select id="first"><option value="1">Blue</option><option value="2">Orange</option></select></label>
     </fieldset>
     <p>Take turns to colour a square. Fill the last gap in a 2×2 block and all four squares become yours, even ones already taken. Most squares when the board is full wins.</p>
-    <div class="pair">
+    <div class="pair actions">
       <button id="setup-close" type="button">Cancel</button>
-      <button id="start" type="submit">Start game</button>
+      <button id="start" type="button">Start game</button>
     </div>
   </form>
 </dialog>

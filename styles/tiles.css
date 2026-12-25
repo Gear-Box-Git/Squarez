@@ -27,10 +27,6 @@
 /* ---- Squares ---- */
 [data-style=tiles] .cell::before { box-shadow: inset 0 2px 3px #5b43304d; }
 
-/* The rest of the last move's block: a plain shade, as hatching would fight with
-   the painted pattern. The clicked square keeps its darker shade and ring. */
-[data-style=tiles] .cell.took::after { background: #14060a3d; }
-
 /* A turning tile rises over its neighbours. */
 [data-style=tiles] .cell:has(.arrive) { z-index: 1; }
 

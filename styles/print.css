@@ -48,11 +48,9 @@
   [data-style=print] .score h2 { font-size: 14px; }
 }
 
-/* The status is pasted on a plain strip, clear of the dots. It always has room
-   for two lines, or a result and its button, so the board stays put on a phone. */
-[data-style=print] .news { min-height: 72px; align-self: center; padding: 6px 12px; background: var(--card); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--turn); }
-[data-style=print] #status { flex-basis: 140px; }
-@media (max-width: 480px) { [data-style=print] #status.won { font-size: 17px; } }
+/* The status is pasted on a plain strip, clear of the dots. */
+[data-style=print] .news { align-self: center; padding: 0 12px; background: var(--card); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--turn); }
+[data-style=print] #status.won { font-size: 17px; }
 [data-style=print] #styles button { box-shadow: 3px 3px 0 var(--pink); }
 [data-style=print] #styles svg { border-radius: 0; }
 
@@ -73,9 +71,9 @@
 [data-style=print] .cell.taken::before { background: var(--pink); }
 [data-style=print] .cell.beaten::before { background: var(--hole); }
 
-/* The latest move is framed rather than shaded, so the inks stay bright. */
-[data-style=print] .cell.took::after { background: none; box-shadow: inset 0 0 0 2px var(--ink); }
-[data-style=print] .cell.last::after { background: none; box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 4.5px #fff; }
+/* The latest move is framed in ink and lightly shaded. */
+[data-style=print] .cell.took::after { box-shadow: inset 0 0 0 2px var(--ink); }
+[data-style=print] .cell.last::after { box-shadow: inset 0 0 0 2.5px var(--ink), inset 0 0 0 4.5px #fff; }
 
 /* A stamp swings down heel first, hits at 45%, squashes and settles. The old tile
    is jolted out of line and stays until the new one covers it. */

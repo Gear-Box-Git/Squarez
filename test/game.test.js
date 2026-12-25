@@ -32,6 +32,24 @@ test('one click can complete four blocks at once', () => {
   assert.equal(G.winner(g), 1);
 });
 
+test('player 2 can win, and equal totals are a draw', () => {
+  const full = cells => ({ ...G.newGame({ cols: 4, rows: 3 }), cells });
+  assert.equal(G.winner(full([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2])), 2);
+  assert.equal(G.winner(full([1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2])), 1);
+  assert.equal(G.winner(full([1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2])), 0);
+});
+
+test('player 2 can go first, still true after undo', () => {
+  const g = run({ first: 2 }, [0, 1]);
+  assert.deepEqual(g.cells.slice(0, 2), [2, 1]);
+  assert.equal(G.undo(g).cells[0], 2);
+  assert.equal(G.undo(g).turn, 1);
+});
+
+test('completing a block does not earn an extra turn', () => {
+  assert.equal(run({ cols: 3, rows: 3 }, [0, 1, 3, 4]).turn, 1);
+});
+
 test('blocks do not wrap round the edge of the board', () => {
   const g = run({ cols: 3, rows: 3 }, [2, 3, 5, 6]);
   assert.equal(g.last.blocks.length, 0);

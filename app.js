@@ -11,6 +11,7 @@
   let names = { 1: '', 2: '' };
   let game = G.newGame();
   let cells = [];
+  let finaleTimer = 0; // set between the last move and the celebration
 
   const nameOf = p => names[p] || COLOURS[p];
   const plural = n => `${n} ${n === 1 ? 'square' : 'squares'}`;
@@ -57,8 +58,9 @@
     $('fx').replaceChildren();
   }
 
-  // Redraws everything from the game state. With `before`, tiles that changed
-  // since that state animate.
+  // Brings the page in line with the game state. With `before`, tiles that
+  // changed since that state animate. Squares that already show the right tile are
+  // left alone, so a quick next move doesn't cut off an animation.
   function render(before) {
     const { last } = game;
     const result = G.winner(game);
@@ -69,13 +71,20 @@
       const owner = game.cells[i];
       const was = before ? before.cells[i] : owner;
       const changed = owner && owner !== was;
-      const face = tile(owner || game.turn, owner ? (changed ? 'arrive' : '') : 'ghost');
-      cell.replaceChildren(...(changed && was && !calm.matches ? [tile(was, 'leave')] : []), face);
-      cell.style.setProperty('--delay', `${Math.max(0, sweep.indexOf(i)) * 0.09}s`);
+      const art = `${style} ${owner}`;
+      if (cell.dataset.art !== art) {
+        cell.dataset.art = art;
+        const face = tile(owner || game.turn, owner ? (changed ? 'arrive' : '') : 'ghost');
+        cell.replaceChildren(...(changed && was && !calm.matches ? [tile(was, 'leave')] : []), face);
+        cell.style.setProperty('--delay', `${Math.max(0, sweep.indexOf(i)) * 0.09}s`);
+      } else if (!owner) {
+        cell.querySelector('use').setAttribute('href', `#${style}-${game.turn}`);
+      }
       cell.classList.toggle('taken', !!owner);
       cell.classList.toggle('last', last?.index === i);
       cell.classList.toggle('took', block.has(i) && last.index !== i);
-      cell.classList.remove('cheer', 'beaten');
+      cell.classList.remove('cheer');
+      cell.classList.toggle('beaten', !!result && !finaleTimer && owner !== result);
       cell.setAttribute('aria-disabled', String(!!owner));
       cell.setAttribute('aria-label', `Row ${Math.floor(i / game.cols) + 1}, column ${i % game.cols + 1}, ${owner ? nameOf(owner) : 'empty'}${last?.index === i ? ', last move' : ''}`);
     });
@@ -86,6 +95,7 @@
       box.classList.toggle('on', result === null ? game.turn === p : result === p);
       box.querySelector('use').setAttribute('href', `#${style}-${p}`);
       box.querySelector('h2').textContent = nameOf(p);
+      box.querySelector('h2').classList.toggle('long', nameOf(p).length > 8);
       box.querySelector('p').textContent = result === null ? 'Your turn' : 'Winner';
       const out = box.querySelector('output');
       if (before && Number(out.value) !== t[p] && !calm.matches) {
@@ -98,21 +108,30 @@
     bars[1].style.flexBasis = `${100 * t[2] / game.cells.length}%`;
 
     root.style.setProperty('--turn', result === 0 ? 'var(--ink)' : `var(--p${result ?? game.turn})`);
-    $('status').textContent = describe(result, t);
+    const news = describe(result, t);
+    if ($('status').dataset.news !== news.join()) {
+      $('status').dataset.news = news.join();
+      const next = document.createElement('span');
+      next.className = 'unseen';
+      next.textContent = news[1] ?? '';
+      $('status').replaceChildren(news[0], ' ', next);
+    }
     $('status').classList.toggle('won', result !== null);
     $('again').hidden = result === null;
     $('undo').disabled = !game.moves.length;
   }
 
+  // What just happened, then whose turn it is. The second part is only for screen
+  // readers, because the score cards already show it.
   function describe(result, t) {
-    if (result === 0) return `It's a draw, ${t[1]} each`;
-    if (result) return `${nameOf(result)} wins, ${t[result]} to ${t[3 - result]}`;
+    if (result === 0) return [`It's a draw, ${t[1]} each`];
+    if (result) return [`${nameOf(result)} wins, ${t[result]} to ${t[3 - result]}`];
     const next = nameOf(game.turn);
-    if (!game.last) return `${next} starts. Click any square.`;
+    if (!game.last) return [`${next} starts. Pick any square.`];
     const { player, blocks, stolen } = game.last;
-    if (!blocks.length) return `${nameOf(player)} coloured a square. ${next} to play.`;
-    const made = blocks.length === 1 ? 'completed a 2×2' : `completed ${blocks.length} 2×2s at once`;
-    return `${nameOf(player)} ${made}${stolen.length ? ` and took ${plural(stolen.length)}` : ''}. ${next} to play.`;
+    if (!blocks.length) return [`${nameOf(player)} coloured a square.`, `${next} to play.`];
+    const made = blocks.length === 1 ? 'completed a 2×2 block' : `completed ${blocks.length} blocks at once`;
+    return [`${nameOf(player)} ${made}${stolen.length ? ` and took ${plural(stolen.length)}` : ''}.`, `${next} to play.`];
   }
 
   // ---- Effects over the board ----
@@ -162,28 +181,37 @@
     }
   }
 
-  let finaleTimer;
-  function finale() {
-    const result = G.winner(game);
+  // Once the last tiles have landed, the winner's cheer and the loser's fade.
+  function scheduleFinale() {
+    if (calm.matches) return;
+    const tileTime = parseFloat(getComputedStyle(root).getPropertyValue('--time'));
+    const wait = game.last.stolen.length * 0.09 + tileTime * 1.5 + 0.4;
     finaleTimer = setTimeout(() => {
+      finaleTimer = 0;
+      const result = G.winner(game);
+      render();
       cells.forEach((cell, i) => {
-        cell.classList.remove('last', 'took');
         cell.querySelector('.leave')?.remove();
         cell.querySelector('svg').setAttribute('class', '');
-        cell.classList.add(!result || game.cells[i] === result ? 'cheer' : 'beaten');
+        cell.classList.toggle('cheer', !result || game.cells[i] === result);
       });
-      if (calm.matches) return;
       for (let i = 0; i < 7; i++) {
         burst(Math.random() * game.cols, Math.random() * game.rows, result || 1 + i % 2, 12, i * 220);
       }
-    }, calm.matches ? 0 : 1300);
+    }, wait * 1000);
+  }
+
+  function cancelFinale() {
+    clearTimeout(finaleTimer);
+    finaleTimer = 0;
   }
 
   // ---- Play ----
   function changeTo(next, animate) {
-    clearTimeout(finaleTimer);
+    cancelFinale();
     const before = game;
     game = next;
+    if (animate && G.isOver(game)) scheduleFinale();
     render(animate ? before : undefined);
     save();
   }
@@ -193,11 +221,10 @@
     if (next === game) return;
     changeTo(next, true);
     celebrateMove();
-    if (G.isOver(game)) finale();
   }
 
   function start(options) {
-    clearTimeout(finaleTimer);
+    cancelFinale();
     game = G.newGame(options);
     buildBoard();
     render();
@@ -227,8 +254,11 @@
     if (x >= 0 && y >= 0 && x < game.cols && y < game.rows) focusCell(y * game.cols + x);
   });
   $('undo').addEventListener('click', () => {
+    const { index } = game.last;
     $('fx').replaceChildren();
     changeTo(G.undo(game));
+    // The button has just been disabled, which would drop keyboard focus.
+    if (!game.moves.length) focusCell(index);
   });
   // A rematch keeps the grid and gives the other player the first turn.
   $('again').addEventListener('click', () => {
@@ -263,12 +293,19 @@
     $('setup').showModal();
   });
   $('setup-close').addEventListener('click', () => $('setup').close());
-  $('setup-form').addEventListener('submit', e => {
+  // Not a real form submission, which some embedding pages block.
+  $('setup-form').addEventListener('submit', e => e.preventDefault());
+  $('setup-form').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.matches('input')) return;
     e.preventDefault();
+    startFromSetup();
+  });
+  $('start').addEventListener('click', startFromSetup);
+  function startFromSetup() {
     for (const p of [1, 2]) names[p] = $(`name-${p}`).value.trim();
     $('setup').close();
     start({ cols: Number($('cols').value), rows: Number($('rows').value), first: Number($('first').value) });
-  });
+  }
 
   // ---- Styles ----
   function setStyle(id) {
@@ -287,7 +324,7 @@
     }
     b.append(pair, name);
     b.dataset.style = id;
-    b.addEventListener('click', () => { setStyle(id); $('fx').replaceChildren(); changeTo(game); });
+    b.addEventListener('click', () => { setStyle(id); $('fx').replaceChildren(); render(); save(); });
     $('styles').append(b);
   }
 
