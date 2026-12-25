@@ -13,11 +13,11 @@ Check 'it serves the game' ((Invoke-WebRequest $base).Content -match 'data-app="
 
 $game = @{ name = 'Windows'; cols = 8; rows = 8; first = 1 } | ConvertTo-Json
 $token = (Invoke-RestMethod "$base/api/host" -Method Post -ContentType 'application/json' -Body $game).token
-$addresses = @(Invoke-RestMethod "$base/api/addresses")
+$addresses = @(Invoke-RestMethod "$base/api/addresses" | ForEach-Object { $_ })
 Write-Host "addresses: $addresses"
 Check 'it lists an address for other players' ($addresses.Count -ge 1)
 Check 'that address answers' ((Invoke-RestMethod "$($addresses[0])/api/room").host -eq 'Windows')
-$found = @(Invoke-RestMethod "$base/api/search")
+$found = @(Invoke-RestMethod "$base/api/search" | ForEach-Object { $_ })
 Write-Host "found: $($found | ConvertTo-Json -Compress)"
 Check 'a search finds the game' ($found.name -contains 'Windows')
 Invoke-RestMethod "$base/api/stop" -Method Post -ContentType 'application/json' -Body (@{ token = $token } | ConvertTo-Json) | Out-Null

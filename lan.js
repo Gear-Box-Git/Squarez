@@ -262,7 +262,7 @@
       $('lan-guest').value ||= arrival.get('name') || remember.get('squarez-name');
       try {
         const room = await call('/api/room');
-        $('lan-invite').textContent = `${room.host} is hosting a ${room.cols}×${room.rows} game.`;
+        $('lan-invite').textContent = `Join ${room.host} for a game (${room.cols}×${room.rows}).`;
         if (!room.open) say('This game already has two players.');
       } catch (e) {
         $('lan-invite').textContent = '';
